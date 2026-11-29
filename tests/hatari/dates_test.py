@@ -9,7 +9,10 @@ first, each starting in the same column, under the "Date" title.
 Each message's subject is "0123456789.:" and its sender "A", so every
 row carries the glyphs its date is made of: the rig learns them from the
 row's own subject (the row's colours, selected or not) and reads the date
-cells with them. EMail runs on the host's clock, in UTC (tz=0).
+cells with them. EMail runs on the host's clock, in UTC (tz=0). Then,
+booted again with last year's message gone, the two dates left start
+three cells further right: without a year in the list the date column is
+6 cells, not 9 (fixed 29 Nov 2026).
 
     dates_test.py WORKDIR [MACHINE]     (needs Xvfb, xdotool, dovecot)
 """
@@ -183,5 +186,37 @@ try:
             ok = ok and title
 finally:
     r.stop()
+
+# 2. last year's message gone: no date needs its year, and the column
+# gives the year's room to From and Subject (fixed 29 Nov 2026): its dates
+# start three cells further right
+if ok:
+    for f in os.listdir(os.path.join(srv, "home/dana/Maildir/cur")) + os.listdir(
+            os.path.join(srv, "home/dana/Maildir/new")):
+        if f.endswith(".dates2") or ".dates2:" in f:
+            for d in ("cur", "new"):
+                p = os.path.join(srv, "home/dana/Maildir", d, f)
+                if os.path.exists(p):
+                    os.remove(p)
+    r = rig.Rig(work, machine, serial=(fifo_out, fifo_in))
+    try:
+        time.sleep(40)
+        r.click(330, 108)
+        time.sleep(10)
+        r.move(420, 300)
+        time.sleep(1)
+        img = Image.open(r.shot("d2-list")).convert("RGB")
+        got2, starts2 = [], []
+        for k in range(2):
+            text, x = read_row(img, y0 + 16 * k, 240, W - 48)
+            got2.append(text)
+            starts2.append(x)
+            print("without last year's: row %d: date %r at x %s" % (k, text, x))
+        moved = got2 == want[:2] and None not in starts2 and len(set(starts2)) == 1 and \
+            starts2[0] == starts[0] + 3 * 8
+        print("this year's dates alone: the column 3 cells to the right (%s -> %s):" % (starts[0], starts2[0]), moved)
+        ok = ok and moved
+    finally:
+        r.stop()
 print("dates test:", "PASS" if ok else "FAIL")
 sys.exit(0 if ok else 1)

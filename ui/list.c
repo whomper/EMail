@@ -152,6 +152,7 @@ static FOLDER *view_of;
 static unsigned view_gen;
 
 static void build_view(void);
+static short date_year;	/* a message listed from another year: the date column has room for "09.10.25" */
 
 /* the messages drawn while EContact hadn't said their names yet: when
    its answers come, only those rows are drawn again, and only if a name
@@ -317,6 +318,15 @@ static void build_view(void)
 			for (i = 0; i < nview; i++)
 				if (cur_folder->h[view[i]].uid == sel_uid)
 					sel = i;
+			/* once per view: does any date need its year? */
+			{
+				unsigned long ys = year_start((unsigned long)zone_utc_now() * 60);
+				date_year = 0;
+				for (i = 0; i < nview && !date_year; i++) {
+					unsigned long t = cur_folder->h[view[i]].date;
+					date_year = t && t < ys;
+				}
+			}
 		}
 	}
 	if (cur_folder) {
@@ -542,7 +552,9 @@ static void columns(short cols, short *c_from, short *c_subj, short *c_date)
 {
 	short rest;
 	wide = cols >= 76;	/* the size column */
-	*c_date = 9;		/* "18:20", "09.10" or "09.10.25" (decided 24 Nov 2026) */
+	/* "18:20", "09.10" or "09.10.25" (decided 24 Nov 2026); without a year
+	   in the list, the room it would take goes to From and Subject */
+	*c_date = date_year ? 9 : 6;
 	rest = cols - MK - *c_date - (wide ? 6 : 0);
 	*c_from = rest / 3;
 	if (*c_from > 24)

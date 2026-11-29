@@ -1999,6 +1999,22 @@ static long civil(unsigned long t, long *y_, long *m_, long *d_)
 	return (long)(t / 86400);
 }
 
+/* the first second of now's year where the user is, in seconds since
+   1970 UTC: a date before it shows its year in the list (date_short) */
+unsigned long year_start(unsigned long now)
+{
+	long y, m, d, era, yoe, doe, days;
+	unsigned long local = now + (long)zone_offset_at(now) * 60;
+	civil(local, &y, &m, &d);
+	y -= 1;					/* January: counted from March */
+	era = y / 400;
+	yoe = y - era * 400;
+	doe = yoe * 365 + yoe / 4 - yoe / 100 + 306;
+	days = era * 146097 + doe - 719468;
+	local = (unsigned long)days * 86400;
+	return local - (long)zone_offset_at(local) * 60;
+}
+
 /* the message list's date (decided 24 Nov 2026): today "18:20", this
    year "09.10", older "09.10.25"; now is seconds since 1970, UTC, read
    once for the whole list */

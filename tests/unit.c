@@ -490,6 +490,13 @@ static void t_zone(void)
 		CHECK(!strcmp(d, "31.12.25"), "last year: with the year, got %s", d);
 		date_short(0, now, d, sizeof(d));
 		CHECK(!d[0], "no date: empty");
+		/* where the list's date column needs room for a year: 1 Jan 00:00
+		   in Jerusalem is 2025-12-31 22:00 UTC (+2 in winter) */
+		CHECK(year_start(now) == 1767218400UL, "year_start: 1 Jan there, got %lu", year_start(now));
+		date_short(year_start(now), now, d, sizeof(d));
+		CHECK(!strcmp(d, "01.01"), "at the year's start: no year, got %s", d);
+		date_short(year_start(now) - 1, now, d, sizeof(d));
+		CHECK(!strcmp(d, "31.12.25"), "a second before: the year, got %s", d);
 		date_str(now, d, sizeof(d), 1);
 		CHECK(!strcmp(d, "02.07.26 16:46"), "date_str as before, got %s", d);
 	}
