@@ -179,6 +179,10 @@ These come from AERA-Atari's repo template and are the same in every app's CLAUD
 
 EMail is in maintenance mode while EWeb, EPDF and EPlay go to 1.0 (AERA-Atari, ATARI-APP-GUIDELINES.md,
 section 8; AERA-Atari 8ddb463). Until the owner ends it:
+- **Lifted for one item** (decided 29 Nov 2026): 2.34, the bell's sample without its metallic ring (common
+  4f51a6a: a soft, damped room, -6 dBFS for 8-bit DMA, guidelines 5.13), with the shared fixes for the About
+  box's text height (688f567) and redraws behind a family dialog (998cc2c). Maintenance comes back once it is
+  released.
 - Done in 2.33 (decided 27 Nov 2026, maintenance lifted for it): a soothing bell for new mail, in EMail and EMail check, on by
   default ("Ring a bell for new mail", BELL=), the sounds as approved with a bit of reverb; common's `ui/bell.c`
   to guidelines 5.13 (sound). With it, 2.33 brings the round trip back for EWeb 1.27 (2.32 had sent the link
