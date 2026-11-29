@@ -101,8 +101,12 @@ try:
     look = Image.open(os.path.join(work, "shots", "k3-look-tick.png")).convert("L")
     W, H = mail.size
     hc = 16 if H >= 400 else 8
-    top = next((y for y in range(H // 2) if all(mail.getpixel((x, y)) < 128 for x in range(W // 2 - 40, W // 2 + 40, 4))),
-               None)
+    # the dialog's title bar: ten rows dark from 120 pixels left of the
+    # middle to 120 right (not a window's one-pixel line; the list's
+    # "Messages" bar, dark in colour, starts further right)
+    def dark(y):
+        return all(mail.getpixel((x, y)) < 128 for x in range(W // 2 - 120, W // 2 + 120, 4))
+    top = next((y for y in range(20, H // 2) if all(dark(y + k) for k in range(10))), None)
     if top is None:
         check("Settings' title bar found", False)
     else:
