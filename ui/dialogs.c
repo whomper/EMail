@@ -1368,18 +1368,22 @@ static short settings_sidebar(short *ok)
 {
 	static const char *names[] = { "  Mail", "  Writing", "  Signature", "  Look", "  Contacts", "  Connection" };
 	short k, box, from, gap = (short)(gl_hchar / 2);
-	settings_begin(SX + 42, 17);		/* six parts in the list */
+	/* six parts in the list; a page of eight rows (Mail's, with the bell's
+	   tick, decided 27 Nov 2026) within the page's box, a row clear of the
+	   buttons (fixed 29 Nov 2026: its last tick reached past the box, so
+	   another page didn't clear it, and touched the buttons) */
+	settings_begin(SX + 42, 18);
 	d_band(SX + 42, " Settings");
 	/* the list: plain words on white, the chosen one in a black bar, a
 	   line between it and the settings */
-	list_line = d_add(G_BOX, 0, 0, 0x00001171L, SW, 1, (short)(0 | (1 << 8)), 16);
+	list_line = d_add(G_BOX, 0, 0, 0x00001171L, SW, 1, (short)(0 | (1 << 8)), 17);
 	for (k = 0; k < 6; k++) {
 		npages++;
 		page_tab[npages] = d_add(G_BOXTEXT, TOUCHEXIT, 0, (long)d_ted(names[k], 0, 0x1180),
 					 (short)(0 | (2 << 8)), (short)((2 + k * 2) | ((k * gap) << 8)),
 					 (short)((SW - 1) | (6 << 8)), 1);
 	}
-	box = d_add(G_IBOX, 0, 0, 0, SX - 1, 2, 42, 12);
+	box = d_add(G_IBOX, 0, 0, 0, SX - 1, 2, 42, 13);
 	for (k = 1; k <= 6; k++) {
 		from = nobj;
 		adding_page = k;
@@ -1400,8 +1404,8 @@ static short settings_sidebar(short *ok)
 		page_mark(from);
 	}
 	adding_page = 0;
-	d_button(SX + 18, 15, 10, "Cancel", EXIT);
-	*ok = d_button(SX + 30, 15, 10, "OK", EXIT | DEFAULT);
+	d_button(SX + 18, 16, 10, "Cancel", EXIT);
+	*ok = d_button(SX + 30, 16, 10, "OK", EXIT | DEFAULT);
 	d_end();
 	show_page(1, 0);
 	return box;

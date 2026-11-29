@@ -91,6 +91,26 @@ try:
     print("keepcache:", inf_value("keepcache"), "colour:", inf_value("colour"))
     check("Tab, Tab, Tab, Space: Keep read messages on disk switched off", inf_value("keepcache") == "0")
     check("... the bell's tick passed, left on (BELL=%s)" % inf_value("bell"), inf_value("bell") in ("1", None))
+    # Settings' pages each within the page's box (fixed 29 Nov 2026): the
+    # band of Mail's last row ("Use the system file selector", its eighth)
+    # has ink on Mail and none on Look, which doesn't clear what lies past
+    # the box. The band, from the dialog's title bar: 4 rows down, 7 rows
+    # and 7 gaps of 3/8 of a row more (dialogs.c, ROW(7))
+    from PIL import Image
+    mail = Image.open(os.path.join(work, "shots", "k1-ring-on-tick.png")).convert("L")
+    look = Image.open(os.path.join(work, "shots", "k3-look-tick.png")).convert("L")
+    W, H = mail.size
+    hc = 16 if H >= 400 else 8
+    top = next((y for y in range(H // 2) if all(mail.getpixel((x, y)) < 128 for x in range(W // 2 - 40, W // 2 + 40, 4))),
+               None)
+    if top is None:
+        check("Settings' title bar found", False)
+    else:
+        y0 = top + 11 * hc + 2 + 7 * (hc * 3 // 8)
+        band = [(x, y) for y in range(y0 + 2, y0 + hc - 2) for x in range(W // 3, W * 3 // 4)]
+        ink = lambda im: sum(1 for p in band if im.getpixel(p) < 128)
+        check("Mail's eighth row inside the page (ink %d), cleared on Look (ink %d)" % (ink(mail), ink(look)),
+              ink(mail) > 20 and ink(look) == 0)
     check("Shift+Tab to the list, Down to Look, Tab, Space: Use colours off", inf_value("colour") == "0")
 finally:
     r.stop()
