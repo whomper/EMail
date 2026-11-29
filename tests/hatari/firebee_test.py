@@ -95,7 +95,7 @@ def acc(name, machine, src):
             r.move(20, 8)                    # the Desk menu
             time.sleep(2)
             r.shot("%s-%d-desk-menu" % (name, k))
-            r.click(60, 19 + 2 * 16 + 8)     # its third row: "  EMail check"
+            r.click(60, 19 + 2 * 16 + 8)     # its third row: "  E-Mail check"
             time.sleep(4)
             alerts.append(changed(desk, r.shot("%s-%d-alert" % (name, k))))
             r.key(K["RETURN"])

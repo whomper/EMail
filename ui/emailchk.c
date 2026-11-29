@@ -777,7 +777,7 @@ static long read_at(const char *path, long off, void *buf, long n)
    Desk entry and says, each time it is opened, which package to install (the
    guidelines, 7.4 and 2.2; decided 22 Nov 2026) */
 const long cpu_need = 0;
-const char cpu_acc_name[] = "  EMail check";
+const char cpu_acc_name[] = "  E-Mail check";	/* the Desk entry (guidelines 1.1, decided 29 Nov 2026) */
 /* the accessory's words (the owner's, 22 Nov 2026), with OK; started as a
    program, the same with Quit */
 #ifdef __mcoldfire__
@@ -799,7 +799,7 @@ int app_main(void)
 	if (ap_id < 0)
 		return 1;
 	if (is_acc)
-		menu_id = menu_register(ap_id, "  EMail check");
+		menu_id = menu_register(ap_id, "  E-Mail check");	/* guidelines 1.1 (29 Nov 2026) */
 	if (is_acc && acc_small_machine()) {
 		/* under 2 MB of ST RAM no family accessory runs (guidelines 2.1,
 		   decided 26 Nov 2026): no heap, no check, no TLS.OVL; its Desk

@@ -22,7 +22,7 @@ for i, l in enumerate(lines):
             if m:
                 lo = int(m.group(1), 16); hi = lo + int(m.group(2), 16)
                 break
-    if reg is None and 'menu_register(addrin: "  EMail check"' in l:
+    if reg is None and 'menu_register(addrin: "  E-Mail check"' in l:
         reg = i
     if reg is not None and first_evnt is None and i > reg and re.match(r"AES 0x\w+ evnt_", l):
         first_evnt = i

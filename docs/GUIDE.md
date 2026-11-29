@@ -575,7 +575,7 @@ minutes" in Options > Settings > Mail (CHECK= in `EMAIL.INF`; when it is
 0, the accessory doesn't check on its own either). It changes nothing of
 EMail's, here or on the server: nothing is downloaded or marked read.
 
-The first time, open it from the Desk menu (**EMail check**): it asks
+The first time, open it from the Desk menu (**E-Mail check**): it asks
 where EMail is, and you choose `EMAIL.PRG` in the file selector. It
 keeps the folder in `C:\EMAILCHK.INF` (on the boot drive). From then on
 it checks a minute after the Atari starts, and then as often as EMail
