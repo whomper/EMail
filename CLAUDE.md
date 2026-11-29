@@ -179,14 +179,14 @@ These come from AERA-Atari's repo template and are the same in every app's CLAUD
 
 EMail is in maintenance mode while EWeb, EPDF and EPlay go to 1.0 (AERA-Atari, ATARI-APP-GUIDELINES.md,
 section 8; AERA-Atari 8ddb463). Until the owner ends it:
-- **Lifted for one item** (decided 29 Nov 2026): 2.34, the bell's sample without its metallic ring (common
+- Done in 2.34 (decided 29 Nov 2026, maintenance lifted for it): the bell's sample without its metallic ring (common
   4f51a6a: a soft, damped room, -6 dBFS for 8-bit DMA, guidelines 5.13), with the shared fixes for the About
   box's text height (688f567) and redraws behind a family dialog (998cc2c), and the Desk entry
   "  E-Mail check" (guidelines 1.1, decided 29 Nov 2026; the name "EMail check" stays everywhere else). Two
   faults the owner reported with it (29 Nov 2026): the list's date column keeps no room for a year none of its
   dates shows (`dates_test.py`), and every Settings page within its box, a row clear of the buttons
-  (`keys_test.py`).
-  Maintenance comes back once it is released.
+  (`keys_test.py`). The KEEP pads stay 2.33's (a refit put the start's code worse for the 68030's cache: 800
+  against 755-760 ms). Maintenance is back.
 - Done in 2.33 (decided 27 Nov 2026, maintenance lifted for it): a soothing bell for new mail, in EMail and EMail check, on by
   default ("Ring a bell for new mail", BELL=), the sounds as approved with a bit of reverb; common's `ui/bell.c`
   to guidelines 5.13 (sound). With it, 2.33 brings the round trip back for EWeb 1.27 (2.32 had sent the link
