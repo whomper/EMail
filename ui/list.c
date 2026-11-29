@@ -318,14 +318,15 @@ static void build_view(void)
 			for (i = 0; i < nview; i++)
 				if (cur_folder->h[view[i]].uid == sel_uid)
 					sel = i;
-			/* once per view: does any date need its year? */
-			{
-				unsigned long ys = year_start((unsigned long)zone_utc_now() * 60);
-				date_year = 0;
-				for (i = 0; i < nview && !date_year; i++) {
-					unsigned long t = cur_folder->h[view[i]].date;
-					date_year = t && t < ys;
-				}
+			/* once per view: does a date need its year? The view is
+			   in date order (newest first, Find's too), so its oldest
+			   is at an end: two compares, not a look at every message
+			   (the start on Falcon-4:16 was 10 ms longer with one) */
+			date_year = 0;
+			if (nview) {
+				unsigned long ys = year_start_now();
+				unsigned long a = cur_folder->h[view[0]].date, b = cur_folder->h[view[nview - 1]].date;
+				date_year = (a && a < ys) || (b && b < ys);
 			}
 		}
 	}

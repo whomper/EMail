@@ -1999,6 +1999,21 @@ static long civil(unsigned long t, long *y_, long *m_, long *d_)
 	return (long)(t / 86400);
 }
 
+/* the first second of this year where the user is, from the Atari's
+   clock (local time): one conversion, kept until the next year begins */
+unsigned long year_start_now(void)
+{
+	static unsigned long ys;
+	static int year;
+	PFTIME t;
+	pf_now(&t);			/* the clock's date: a trap, no zone sums */
+	if (!ys || t.year != year) {
+		year = t.year;
+		ys = (unsigned long)tz_to_utc(zone(), ct_make(t.year, 1, 1, 0, 0)) * 60;
+	}
+	return ys;
+}
+
 /* the first second of now's year where the user is, in seconds since
    1970 UTC: a date before it shows its year in the list (date_short) */
 unsigned long year_start(unsigned long now)
