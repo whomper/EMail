@@ -189,6 +189,9 @@ These come from AERA-Atari's repo template and are the same in every app's CLAUD
 
 EMail is in maintenance mode while EWeb, EPDF and EPlay go to 1.0 (AERA-Atari, ATARI-APP-GUIDELINES.md,
 section 8; AERA-Atari 8ddb463). Until the owner ends it:
+- Done in 2.35 (decided 30 Nov 2026, maintenance lifted for it: "get current on all latest work"): common
+  a6dacbb (field.c, a letter typed at a long field's end drawn by the AES alone), common at its branch's head;
+  the KEEP pads refitted for field.o (ST page down had read +20 ms). Maintenance is back.
 - Done in 2.34 (decided 29 Nov 2026, maintenance lifted for it): the bell's sample without its metallic ring (common
   4f51a6a: a soft, damped room, -6 dBFS for 8-bit DMA, guidelines 5.13), with the shared fixes for the About
   box's text height (688f567) and redraws behind a family dialog (998cc2c), and the Desk entry
