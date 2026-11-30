@@ -50,12 +50,19 @@ These come from AERA-Atari's repo template and are the same in every app's CLAUD
   passed **the regression gate** (decided 17 Nov 2026: EMail has users, so every configuration is
   tested and no speed is lost; guidelines 1.2, AERA-Atari a22574e). In order:
   1. this repo's own checks;
-  2. EMail's rigs on every row of the gate table at the top of AERA-Atari's `standards/TEST-MATRIX.md` it runs
-     on, on real TOS images and NVDI (`~/.aera`; EmuTOS is no evidence for a release): the reference configuration,
-     Falcon-4:16 without NVDI, Falcon true colour, TT, MiNT+XaAES (plain, ct60, ext2), a 68060, the FireBee
-     stand-in, ST mono and colour and ST-1, STE, EMail check on first and second boot, each network path
-     (plain, the Gateway, Direct) and one boot with NatFeats off (`natoff_test.py`). Each row named in the
-     report with `describe()`; a row it can't run, named with why;
+  2. EMail's rigs on **the core six** of AERA-Atari's `standards/TEST-MATRIX.md` ("The regression gate's six",
+     decided 30 Nov 2026, cf6a516), on real TOS images and NVDI (`~/.aera`; EmuTOS is no evidence for a release),
+     each named in the report with `describe()`: the reference configuration (Falcon-4:256 with NVDI), Falcon-4:16
+     without NVDI, ST:mono with TOS 1.04, TT:ttmed, MiNT + XaAES (one variant, `--machine tt`), and EMail check's
+     first and second boot; one boot with NatFeats off (`natoff_test.py`) folded into one of them. The other rows
+     run only when the change touches what they test, the report naming the trigger; where in doubt, the row runs:
+     - the FireBee stand-in (and `make cftest`): the ColdFire build changes;
+     - the network paths (plain, the Gateway, Direct; `make itest`, TLS and FALCON): network code, emailgate or
+       TLS.OVL changes;
+     - ST:med, ST:low, STE and ST-1: drawing on a 68000, memory or the start changes;
+     - Falcon:65536, TT:ttlow and TT with NVDI: drawing, colours or the palette change;
+     - the 68060 and ext2: 68030-specific code, the overlays, file names or file access change.
+     A row it can't run, named with why;
   3. the paired speed run against the last release on the reference configuration, `Falcon-4:16` and `ST:mono`, the
      timed build at the shipped layout (`common/tools/profpad.py`, `make build/speed/email.prg`): no row slower
      beyond a tick on any; a slower row is fixed first, and only the owner accepts one;
@@ -154,8 +161,8 @@ These come from AERA-Atari's repo template and are the same in every app's CLAUD
   (`common/ui/av_people.c`, `people_ask.c`); EContact has no patch for
   EMail any more. Check it with `people_test.py` and its stand-in
   (`build/fakecontact.acc`).
-- **A candidate's test round** is EMail's section of AERA-Atari's
-  `standards/TEST-MATRIX.md` (hub 5e0039a, 7 Nov 2026):
+- **A candidate's test round** is the gate's core six above, plus the rows its change triggers, and EMail's
+  section of AERA-Atari's `standards/TEST-MATRIX.md` (hub 5e0039a, 7 Nov 2026; the core six, 30 Nov 2026):
   - `net_test.py` on the reference configuration, `Falcon-4:256` with `AERA_WITH_NVDI=1` (decided 10 Nov 2026;
     AERA-Atari 148df17, `machines.ERZ_MACHINE`): it replaces the Falcon:256 run and the plain Falcon
     (16-colour) net run, at the next release EMail makes anyway (the rig change goes with that commit).
