@@ -62,9 +62,12 @@ These come from AERA-Atari's repo template and are the same in every app's CLAUD
      - ST:med, ST:low, STE and ST-1: drawing on a 68000, memory or the start changes;
      - Falcon:65536, TT:ttlow and TT with NVDI: drawing, colours or the palette change;
      - the 68060 and ext2: 68030-specific code, the overlays, file names or file access change.
-     A row it can't run, named with why;
-  3. the paired speed run against the last release on the reference configuration, `Falcon-4:16` and `ST:mono`, the
-     timed build at the shipped layout (`common/tools/profpad.py`, `make build/speed/email.prg`): no row slower
+     A row it can't run, named with why. How deep (decided 30 Nov 2026, 2bbd3ef, "How deep each rig runs"):
+     one boot per rig per configuration, a second only to confirm a failure; long rigs once, and only when
+     their code changes; nothing re-run for a docs or rig commit; a sync of `common/` alone triggers no row
+     beyond the six;
+  3. the paired speed run against the last release on the reference configuration, `Falcon-4:16` and `ST:mono`, one
+     interleaved pair per speed row (more only for a row the first flags), the timed build at the shipped layout (`common/tools/profpad.py`, `make build/speed/email.prg`): no row slower
      beyond a tick on any; a slower row is fixed first, and only the owner accepts one;
   4. the candidate commit and the results to the hub, which runs the family check and answers go or the
      faults it found;
