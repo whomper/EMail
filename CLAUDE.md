@@ -189,6 +189,9 @@ These come from AERA-Atari's repo template and are the same in every app's CLAUD
 
 EMail is in maintenance mode while EWeb, EPDF and EPlay go to 1.0 (AERA-Atari, ATARI-APP-GUIDELINES.md,
 section 8; AERA-Atari 8ddb463). Until the owner ends it:
+- Done in 2.37 (1 Dec 2026, the owner's request): the chip chime at the YM's full level (A 15, B 12, C 11,
+  2.84 s); bell.c and README's bell row from common 229398f alone. ST:mono's first speed pair flagged two rows;
+  three pairs read within a tick. Maintenance is back.
 - Done in 2.36 (1 Dec 2026, a breakage release): on the Falcon the bell's sample reached the DSP port too
   (TOS's matrix feeds DMA playback to every destination), so a digital audio interface there heard noise;
   the Falcon now rings the chip chime (the owner's decision). bell.c, tests/bell and README's bell row from common
