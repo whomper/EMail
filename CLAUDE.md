@@ -189,6 +189,12 @@ These come from AERA-Atari's repo template and are the same in every app's CLAUD
 
 EMail is in maintenance mode while EWeb, EPDF and EPlay go to 1.0 (AERA-Atari, ATARI-APP-GUIDELINES.md,
 section 8; AERA-Atari 8ddb463). Until the owner ends it:
+- Done in 2.36 (1 Dec 2026, a breakage release): on the Falcon the bell's sample reached the DSP port too
+  (TOS's matrix feeds DMA playback to every destination), so a digital audio interface there heard noise;
+  the Falcon now rings the chip chime (the owner's decision). bell.c, tests/bell and README's bell row from common
+  9b043e2 alone, the rest of common at 48924ed; `emailchk_test.py` setup and portadc cases. The full common
+  sync (ovl.c with the overlay rows, ftp.c, winset.c for the window list) rides the next release made anyway.
+  Maintenance is back.
 - Done in 2.35 (decided 30 Nov 2026, maintenance lifted for it: "get current on all latest work"): common
   a6dacbb (field.c, a letter typed at a long field's end drawn by the AES alone), common at its branch's head;
   the KEEP pads refitted for field.o (ST page down had read +20 ms). Maintenance is back.
