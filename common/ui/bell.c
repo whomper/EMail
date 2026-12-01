@@ -78,26 +78,33 @@ static char why[1];		/* set in supervisor mode: 'b' busy, 'e' ended */
 
 /* the YM chime: register, value pairs; 0xFF n waits n 50 Hz ticks, 0xFF 0
    ends (Dosound's table). A and B a fifth apart (E5, B5), C the room around
-   them: E5 a hair flat, a tenth of a second later, quieter, fading more
-   slowly (about 2.2 s). R7 (index 15, and the one before the end) is
+   them: E5 a hair flat, a tenth of a second later, quieter. A strikes at
+   the YM's full level, B at 12, C at 11, each fading a step at a time to
+   nothing (142 ticks, 2.84 s; decided 1 Dec 2026: the chime at full level). R7 (index 15, and the one before the end) is
    written at ring time with the port bits as they are */
 static const unsigned char ym_chime[] = {
 	0, 190, 1, 0,		/* A: 125000 / 190 = 658 Hz */
 	2, 127, 3, 0,		/* B: 984 Hz */
 	4, 192, 5, 0,		/* C: 651 Hz */
 	10, 0, 7, 0x38,
-	8, 10, 9, 7, 0xFF, 5,
-	8, 9, 9, 6, 10, 6, 0xFF, 6,
-	8, 8, 9, 5, 0xFF, 7,
-	8, 7, 9, 4, 10, 5, 0xFF, 8,
-	8, 6, 9, 3, 0xFF, 9,
-	8, 5, 9, 2, 10, 4, 0xFF, 10,
-	8, 4, 9, 1, 0xFF, 11,
-	8, 3, 9, 0, 10, 3, 0xFF, 12,
-	8, 2, 0xFF, 10,
-	8, 1, 10, 2, 0xFF, 10,
-	8, 0, 0xFF, 10,
-	10, 1, 0xFF, 12,
+	8, 15, 9, 12, 0xFF, 5,		/* A at the YM's full level (decided 1 Dec 2026) */
+	8, 14, 9, 11, 10, 11, 0xFF, 6,
+	8, 13, 9, 10, 0xFF, 7,
+	8, 12, 9, 9, 10, 10, 0xFF, 8,
+	8, 11, 9, 8, 0xFF, 9,
+	8, 10, 9, 7, 10, 9, 0xFF, 9,
+	8, 9, 9, 6, 0xFF, 9,
+	8, 8, 9, 5, 10, 8, 0xFF, 9,
+	8, 7, 9, 4, 0xFF, 8,
+	8, 6, 9, 3, 10, 7, 0xFF, 8,
+	8, 5, 9, 2, 0xFF, 8,
+	8, 4, 9, 1, 10, 6, 0xFF, 8,
+	8, 3, 9, 0, 0xFF, 8,
+	8, 2, 10, 5, 0xFF, 8,
+	8, 1, 10, 4, 0xFF, 8,
+	8, 0, 10, 3, 0xFF, 8,
+	10, 2, 0xFF, 8,
+	10, 1, 0xFF, 8,
 	8, 0, 9, 0, 10, 0,
 	7, 0x3F,		/* the tones off; the port bits put in at ring time */
 	0xFF, 0
