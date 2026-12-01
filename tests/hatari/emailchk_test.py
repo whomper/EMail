@@ -20,8 +20,8 @@ EMAILCHK.INF naming the folder (START=now).
    accessory leaves the checking to it. EMail quits; one more message
    comes: a minute after EMail ended the accessory finds 1.
 The console lines ("EMAILCHK checked ...") say what each check found; the
-bell rings with each piece of news told ("BELL ym" on an ST, "BELL dma"
-on the TT and Falcon), and not when nothing new is told.
+bell rings with each piece of news told ("BELL dma" on the TT, "BELL ym"
+on an ST and the Falcon), and not when nothing new is told.
 
 With "direct" after the machine, the account is a Direct connection
 (FALCON=1, IMAPS with the test certificate the root it trusts): the
@@ -79,6 +79,7 @@ small = machine.partition(":")[0] == "ST-1"
 held = "held" in more
 busy = "busy" in more            # a player holding the sound beside it
 setup = "setup" in more          # an audio interface's driver: the Falcon's sound routed otherwise
+portadc = "portadc" in more      # the DSP port given the ADC, which can carry the chip
 bell_off = "belloff" in more     # BELL=0 in EMAIL.INF
 direct = "direct" in more
 trace = "trace" in more
@@ -194,6 +195,8 @@ if busy:
     shutil.copy(os.path.join(ROOT, "build", "fakeplay.acc"), os.path.join(hd, "fakeplay.acc"))
 if setup:
     shutil.copy(os.path.join(ROOT, "build", "fakesetup.acc"), os.path.join(hd, "fakeplay.acc"))
+if portadc:
+    shutil.copy(os.path.join(ROOT, "build", "fakeadc.acc"), os.path.join(hd, "fakeplay.acc"))
 if direct:
     # the full Mozilla list, the test certificate with it, decoded here
     with open(os.path.join(hd, "cacert.pem"), "wb") as f:
@@ -232,7 +235,7 @@ def console():
     return open(os.path.join(work, "hatari.log"), errors="replace").read()
 
 
-BELL_RE = re.compile(r"BELL (dma|ym: the Falcon's sound set up|ym|silent: (?:off|busy|none)|back, unlocked|back)")
+BELL_RE = re.compile(r"BELL (dma|ym|silent: (?:off|busy|none)|back)")
 
 
 def bells():
@@ -360,15 +363,12 @@ try:
     line = wait_check(2, 150)
     check("the next check finds the %d new" % NEW2, re.search(r": %d new, fresh$" % NEW2, line) is not None, line)
     time.sleep(3)
-    # the bell with the news (decided 27 Nov 2026): DMA where the machine
-    # has it (TT, Falcon), the YM chip on an ST
+    # the bell with the news (decided 27 Nov 2026): DMA on the TT, the YM
+    # chip on an ST and on the Falcon, whose DMA would reach the DSP port
+    # too (decided 1 Dec 2026; "setup": an audio interface's driver beside it)
     rang = [b for b in bells() if not b.startswith("BELL back")]
-    want = "BELL ym" if machine.partition(":")[0].startswith("ST") else "BELL dma"
-    if setup:
-        # the sample only with the routing TOS sets; otherwise the chime,
-        # the routing untouched (decided 1 Dec 2026)
-        want = "BELL ym: the Falcon's sound set up"
-    elif busy:
+    want = "BELL dma" if machine.partition(":")[0].startswith("TT") else "BELL ym"
+    if busy or portadc:
         want = "BELL silent: busy"
     elif bell_off:
         want = "BELL silent: off"
@@ -377,7 +377,7 @@ try:
         # the sound's settings back (and on the Falcon the lock given
         # back) within 5 s, before the next check: bell_poll on the
         # accessory's own timer, its window closed (guidelines 5.13)
-        back = "BELL back, unlocked" if machine.partition(":")[0].startswith("Falcon") else "BELL back"
+        back = "BELL back"
         n_then, end = len(checks()), time.time() + 5
         while time.time() < end and back not in bells():
             time.sleep(0.5)

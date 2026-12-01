@@ -22,11 +22,16 @@
 static signed char quiet[1024];
 
 #ifdef FAKE_SETUP
+#ifndef FAKE_SRC
+#define FAKE_SRC 0		/* DMAPLAY; 3: the ADC (fakeadc.acc) */
+#endif
+#define FAKE_STR2(x) #x
+#define FAKE_STR(x) FAKE_STR2(x)
 static long fake_devconnect(void)
 {
 	register long r __asm__("d0");
 	__asm__ volatile("move.w #1,-(%%sp)\n\tmove.w #1,-(%%sp)\n\tmove.w #1,-(%%sp)\n\t"
-			 "move.w #4,-(%%sp)\n\tmove.w #0,-(%%sp)\n\tmove.w #139,-(%%sp)\n\ttrap #14\n\tlea 12(%%sp),%%sp"
+			 "move.w #4,-(%%sp)\n\tmove.w #" FAKE_STR(FAKE_SRC) ",-(%%sp)\n\tmove.w #139,-(%%sp)\n\ttrap #14\n\tlea 12(%%sp),%%sp"
 			 : "=r"(r) : : TRAP_CLOBBER);
 	return r;
 }
@@ -57,7 +62,8 @@ int main(void)
 #ifdef FAKE_SETUP
 	if (snd & 4) {
 		/* Devconnect(DMAPLAY, EXTOUT, the external clock, prescale 1, no
-		   handshake), as an interface's driver might leave it */
+		   handshake), as an interface's driver might leave it; fakeadc.acc
+		   gives the port the ADC instead */
 		fake_devconnect();
 		nf_debug("FAKEPLAY set up the sound");
 	}

@@ -287,6 +287,14 @@ $(OBJDIR)/fakesetup.acc: tests/atari/fakeplay.c $(addprefix $(OBJDIR)/,$(addsuff
 		$(addprefix $(OBJDIR)/,$(addsuffix .o,$(FAKECAL))) $(OBJDIR)/nf.o -lgcc
 	python3 common/tools/elf2tos.py $(OBJDIR)/fakesetup.elf $@
 
+# the same with the DSP port given the ADC, which can carry the chip
+# (emailchk_test.py's "portadc" case: the bell silent; never released)
+$(OBJDIR)/fakeadc.acc: tests/atari/fakeplay.c $(addprefix $(OBJDIR)/,$(addsuffix .o,$(FAKECAL))) $(OBJDIR)/nf.o
+	$(CC) $(CFLAGS) -DFAKE_SETUP -DFAKE_SRC=3 -c -o $(OBJDIR)/fakeadc.o $<
+	$(CC) $(LDFLAGS) -o $(OBJDIR)/fakeadc.elf $(OBJDIR)/fakeadc.o \
+		$(addprefix $(OBJDIR)/,$(addsuffix .o,$(FAKECAL))) $(OBJDIR)/nf.o -lgcc
+	python3 common/tools/elf2tos.py $(OBJDIR)/fakeadc.elf $@
+
 # a stand-in for a help viewer's receiving side (EHYPVIEW's VA_START), for
 # tests/hatari/help_test.py: what EMail asks for goes into C:\EHYPVIEW.LOG
 # (never released)
