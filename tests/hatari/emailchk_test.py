@@ -78,6 +78,7 @@ if machine.partition(":")[0] in ("ST", "Falcon-4"):
 small = machine.partition(":")[0] == "ST-1"
 held = "held" in more
 busy = "busy" in more            # a player holding the sound beside it
+setup = "setup" in more          # an audio interface's driver: the Falcon's sound routed otherwise
 bell_off = "belloff" in more     # BELL=0 in EMAIL.INF
 direct = "direct" in more
 trace = "trace" in more
@@ -191,6 +192,8 @@ shutil.copy(os.environ.get("CHK_ACC", os.path.join(ROOT, "binary", "emailchk.acc
 rig.fakesting(os.path.join(hd, "AUTO"))
 if busy:
     shutil.copy(os.path.join(ROOT, "build", "fakeplay.acc"), os.path.join(hd, "fakeplay.acc"))
+if setup:
+    shutil.copy(os.path.join(ROOT, "build", "fakesetup.acc"), os.path.join(hd, "fakeplay.acc"))
 if direct:
     # the full Mozilla list, the test certificate with it, decoded here
     with open(os.path.join(hd, "cacert.pem"), "wb") as f:
@@ -229,7 +232,7 @@ def console():
     return open(os.path.join(work, "hatari.log"), errors="replace").read()
 
 
-BELL_RE = re.compile(r"BELL (dma|ym|silent: (?:off|busy|none)|back, unlocked|back)")
+BELL_RE = re.compile(r"BELL (dma|ym: the Falcon's sound set up|ym|silent: (?:off|busy|none)|back, unlocked|back)")
 
 
 def bells():
@@ -361,12 +364,16 @@ try:
     # has it (TT, Falcon), the YM chip on an ST
     rang = [b for b in bells() if not b.startswith("BELL back")]
     want = "BELL ym" if machine.partition(":")[0].startswith("ST") else "BELL dma"
-    if busy:
+    if setup:
+        # the sample only with the routing TOS sets; otherwise the chime,
+        # the routing untouched (decided 1 Dec 2026)
+        want = "BELL ym: the Falcon's sound set up"
+    elif busy:
         want = "BELL silent: busy"
     elif bell_off:
         want = "BELL silent: off"
     check("... with the bell (%s)" % want, rang == [want], "; ".join(rang) or "none")
-    if want == "BELL dma":
+    if want == "BELL dma":  # (the chime has no settings to put back)
         # the sound's settings back (and on the Falcon the lock given
         # back) within 5 s, before the next check: bell_poll on the
         # accessory's own timer, its window closed (guidelines 5.13)

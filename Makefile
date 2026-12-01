@@ -279,6 +279,14 @@ $(OBJDIR)/fakeplay.acc: tests/atari/fakeplay.c $(addprefix $(OBJDIR)/,$(addsuffi
 		$(addprefix $(OBJDIR)/,$(addsuffix .o,$(FAKECAL))) $(OBJDIR)/nf.o -lgcc
 	python3 common/tools/elf2tos.py $(OBJDIR)/fakeplay.elf $@
 
+# the same, standing in for an audio interface's driver: the Falcon's sound
+# routed otherwise at boot (emailchk_test.py's "setup" case; never released)
+$(OBJDIR)/fakesetup.acc: tests/atari/fakeplay.c $(addprefix $(OBJDIR)/,$(addsuffix .o,$(FAKECAL))) $(OBJDIR)/nf.o
+	$(CC) $(CFLAGS) -DFAKE_SETUP -c -o $(OBJDIR)/fakesetup.o $<
+	$(CC) $(LDFLAGS) -o $(OBJDIR)/fakesetup.elf $(OBJDIR)/fakesetup.o \
+		$(addprefix $(OBJDIR)/,$(addsuffix .o,$(FAKECAL))) $(OBJDIR)/nf.o -lgcc
+	python3 common/tools/elf2tos.py $(OBJDIR)/fakesetup.elf $@
+
 # a stand-in for a help viewer's receiving side (EHYPVIEW's VA_START), for
 # tests/hatari/help_test.py: what EMail asks for goes into C:\EHYPVIEW.LOG
 # (never released)
