@@ -230,14 +230,14 @@ log in until you give it a new one.
 
 EMail works in one of two ways, chosen with **Options > Direct connection**
 or "Direct connection: TLS on this Atari" in Options > Settings >
-Connection (this was called Falcon mode before 1.56):
+Gateway (this was called Falcon mode before 1.56):
 
 - **Off** (the default, any Atari): EMail talks plainly to the Raspberry
   Gateway, and the Gateway encrypts the connection to your provider.
 - **On**: EMail encrypts on the Atari itself (TLS 1.2) and talks straight
   to your provider; no Gateway is needed. On a Falcon the DSP56001 checks the
   servers' certificates (about 0.12 s each instead of 1.3 s or more on
-  the 68030). "Use the DSP for the signatures" in Settings > Connection
+  the 68030). "Use the DSP for the signatures" in Settings > Gateway
   switches that off, leaving all of it to the 68030 (slower, but a way to rule the DSP out if something goes wrong).
 
 A Direct connection needs:
@@ -864,13 +864,15 @@ blue while it runs, and red again when it quits. Settings > Look
 switches them off; monochrome screens look as they always did (links
 are underlined).
 
-**Settings** (Options > Settings, Ctrl+,) has six parts in its
+**Settings** (Options > Settings, Ctrl+,) has seven parts in its
 sidebar: **Mail** (checking every few minutes, how many messages to load
 at a time, keeping read messages on disk, starting offline, the file selector), **Writing** (where lines
 wrap), **Signature**, **Look**
 (colours; dialogs have the AES's own 3D look wherever it draws one: TOS
-4, MagiC, XaAES and EmuTOS in colour), **Contacts** (EContact's file, below) and **Connection** (the
-time zone, the Direct connection, the DSP and the protocol log).
+4, MagiC, XaAES and EmuTOS in colour), **Contacts** (EContact's file, below), **Connection** (the
+time zone, the protocol log and the translation) and **Gateway** (the
+Direct connection and the DSP; the Gateway's address is each account's
+server, in Options > Accounts... > Edit).
 
 **Save the attachment as** is the file dialog every AERA program saves
 with: the drive and the folder at the top (the last folders in its

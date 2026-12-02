@@ -132,7 +132,7 @@ try:
     time.sleep(0.5)
     r.click(348, 40)                     # Settings...
     time.sleep(3)
-    r.click(150, 353)                    # Connection, the sixth part
+    r.click(150, 315)                    # Connection, the sixth of seven
     time.sleep(2)
     r.shot("s2-settings")
     r.key(K["ESC"])                      # Cancel

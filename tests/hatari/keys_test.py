@@ -17,6 +17,7 @@ shows in the screenshots k1 to k3.
     keys_test.py WORKDIR [MACHINE]
 """
 import os
+import re
 import shutil
 import sys
 import time
@@ -116,6 +117,49 @@ try:
         check("Mail's eighth row inside the page (ink %d), cleared on Look (ink %d)" % (ink(mail), ink(look)),
               ink(mail) > 20 and ink(look) == 0)
     check("Shift+Tab to the list, Down to Look, Tab, Space: Use colours off", inf_value("colour") == "0")
+    # the family's Settings rules (decided 2 Dec 2026): no page's object in
+    # the row of air above Cancel and OK or outside the pages' box (the
+    # dialog counts them, "SETTINGS crowded N"), and nothing of the fullest
+    # page (Mail) left on any other: each page clicked straight from Mail
+    # matches the same page reached by way of another one
+    log = open(os.path.join(work, "hatari.log"), errors="replace").read()
+    crowded = re.findall(r"SETTINGS crowded (\d+)", log)
+    check("Settings: no page's object in the row above the buttons or outside the box (crowded %s)"
+          % (crowded[-1] if crowded else "not told"), bool(crowded) and all(c == "0" for c in crowded))
+    if top is not None:
+        # the dialog's left edge: where the title band's first row (above
+        # the word "Settings") starts, the first run of 30 dark pixels
+        left = next(x for x in range(W // 2) if all(mail.getpixel((x + d, top + 1)) < 128 for d in range(30)))
+        cw = 8
+        names = ["Mail", "Writing", "Signature", "Look", "Contacts", "Connection", "Gateway"]
+
+        def tab(k):
+            return (left + 6 * cw, top + (2 + 2 * k) * hc + k * (hc // 6) + hc // 2)
+
+        # the pages' box (dialogs.c: SX 15, from column 14, 42 wide, rows 2 to 15)
+        area = (left + 14 * cw, top + 2 * hc, left + 56 * cw, top + 15 * hc)
+        menu(340, 43)                    # Options > Settings...: Mail
+        time.sleep(1)
+        from PIL import ImageChops
+        fresh = Image.open(r.shot("k4-mail")).convert("L").crop(area)
+        for k in range(1, len(names)):
+            r.click(*tab(0))             # Mail, the fullest page
+            time.sleep(1.2)
+            r.click(*tab(k))
+            time.sleep(1.2)
+            a = Image.open(r.shot("k4-from-mail-%d" % k)).convert("L").crop(area)
+            via = 2 if k == 1 else 1     # by way of Writing (Signature for Writing itself)
+            r.click(*tab(via))
+            time.sleep(1.2)
+            r.click(*tab(k))
+            time.sleep(1.2)
+            b = Image.open(r.shot("k4-via-%d" % k)).convert("L").crop(area)
+            check("%s clicked: the page changed" % names[k], ImageChops.difference(a, fresh).getbbox() is not None)
+            diff = ImageChops.difference(a, b).getbbox()
+            check("%s from Mail as by way of %s: nothing of Mail left (%s)" % (names[k], names[via], diff or "the same"),
+                  diff is None)
+        r.key(0x61)                      # Undo: Settings closed as a user cancels it
+        time.sleep(2)
 finally:
     r.stop()
 ok = checks and all(checks)

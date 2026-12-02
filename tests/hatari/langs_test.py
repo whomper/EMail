@@ -51,9 +51,9 @@ with open(os.path.join(hd, "email.inf"), "w", newline="") as f:
 gate = fakegate.Gate(port=8480, cap_mb=600, installed=("he",))
 gate.start()
 
-CONNECTION = (150, 353)         # Settings' sidebar: Connection
-LANGS = (270, 318)              # its "Languages..." button
-POPUP = (480, 296)              # "Translate messages into"'s pop-up
+CONNECTION = (150, 315)         # Settings' sidebar: Connection, the sixth of seven (2 Dec 2026)
+LANGS = (270, 245)              # its "Languages..." button, its fourth row
+POPUP = (480, 223)              # "Translate messages into"'s pop-up, its third row
 OK = (495, 360)                 # Settings' OK
 fails = []
 

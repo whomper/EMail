@@ -18,7 +18,7 @@
 #include "tz.h"
 #include "clip.h"
 
-#define DMAX 72
+#define DMAX 96	/* Settings: 80 objects with its seven pages (2 Dec 2026) */
 #define TMAX 24
 
 static OBJECT tree[DMAX];
@@ -43,7 +43,7 @@ OBJECT *d_tree(void)
 enum { T_KEEP, T_LOG, T_FALCON, T_DSP, T_COLOUR, T_PFILE, T_START, T_SYSFSEL, T_BELL, T_LEAVE };
 static short s_on[T_LEAVE + 1];		/* keep, log, falcon, dsp, colour, people file, start, system selector, bell; an account's leave */
 
-static short page_of[DMAX], npages, cur_page, page_tab[7];
+static short page_of[DMAX], npages, cur_page, page_tab[8];	/* 1 to 7 */
 static short list_line;			/* Settings: the line between the list and the page */
 #define NTICK 10
 static short tick_box[NTICK], tick_lbl[NTICK], tick_var[NTICK], nticks;
@@ -1347,44 +1347,76 @@ static void part_connection(short x, short y)
 	zone_label();
 	zone_btn = d_add(G_BOXTEXT, TOUCHEXIT, 0, (long)d_ted(s_zlabel, 0, 0x1180), x + 11, ROW(0), 29, 1);
 	((TEDINFO *)tree[zone_btn].ob_spec)->te_thickness = -1;
-	d_tick(x, ROW(1), "Direct connection: TLS on this Atari", T_FALCON);
-	d_add(G_STRING, 0, 0, (long)"(68020 or better); off: the Gateway", x + 3, ROW(2), 35, 1);
-	d_tick(x + 3, ROW(3), "Use the DSP for the signatures", T_DSP);
-	d_tick(x, ROW(4), "Write a log (EMAIL.LOG)", T_LOG);
+	d_tick(x, ROW(1), "Write a log (EMAIL.LOG)", T_LOG);
 	/* the Gateway's translation (Options > Translate): on this page, not
-	   the first one Settings draws as it opens (its time on an ST) */
-	d_add(G_STRING, 0, 0, (long)"Translate messages into", x, ROW(5), 23, 1);
+	   the first one Settings draws as it opens (its time on an ST); not
+	   on Gateway's page, being no part of the connection (decided 2 Dec
+	   2026, AERA-Atari f85f175) */
+	d_add(G_STRING, 0, 0, (long)"Translate messages into", x, ROW(2), 23, 1);
 	lang_label();
-	lang_btn = d_add(G_BOXTEXT, TOUCHEXIT, 0, (long)d_ted(s_llabel, 0, 0x1180), x + FX - 4, ROW(5), 14, 1);
+	lang_btn = d_add(G_BOXTEXT, TOUCHEXIT, 0, (long)d_ted(s_llabel, 0, 0x1180), x + FX - 4, ROW(2), 14, 1);
 	((TEDINFO *)tree[lang_btn].ob_spec)->te_thickness = -1;
 	/* which languages the Gateway has (the family's dialog, common/ui/langs.c) */
-	langs_btn = d_button(x, ROW(6), 14, "Languages...", TOUCHEXIT);
+	langs_btn = d_button(x, ROW(3), 14, "Languages...", TOUCHEXIT);
+}
+
+/* the Gateway, or a Direct connection instead (the family's Gateway page,
+   decided 2 Dec 2026: was Secure). EMail's Gateway address is each
+   account's server, so the page has no address of its own */
+static void part_gateway(short x, short y)
+{
+	rows_at(y);
+	d_tick(x, ROW(0), "Direct connection: TLS on this Atari", T_FALCON);
+	d_add(G_STRING, 0, 0, (long)"(68020 or better); off: the Gateway", x + 3, ROW(1), 35, 1);
+	d_tick(x + 3, ROW(2), "Use the DSP for the signatures", T_DSP);
+	d_add(G_STRING, 0, 0, (long)"The Gateway's address is each account's", x, ROW(4), 39, 1);
+	d_add(G_STRING, 0, 0, (long)"server (Options > Accounts... > Edit).", x, ROW(5), 38, 1);
 }
 
 #define SW 13			/* the list's width */
 #define SX (SW + 2)		/* where the settings start */
 
+/* a page's objects in the row of air above the buttons or outside the
+   pages' box: 0 is right (the family's rule, decided 2 Dec 2026, as
+   common's settings_crowded). Told on the NatFeats console for the rigs */
+static void settings_count_crowded(short box, short ok)
+{
+	short i, n = 0, top = tree[box].ob_y, left = tree[box].ob_x;
+	short bottom = (short)(tree[ok].ob_y - gl_hchar), right = (short)(left + tree[box].ob_width);
+	char line[32];
+	for (i = 1; i < nobj; i++)
+		if (page_of[i] && (tree[i].ob_y < top || tree[i].ob_x < left ||
+				   tree[i].ob_y + tree[i].ob_height > bottom ||
+				   tree[i].ob_x + tree[i].ob_width > right))
+			n++;
+	snprintf(line, sizeof(line), "SETTINGS crowded %d\n", n);
+	nf_debug(line);
+}
+
 static short settings_sidebar(short *ok)
 {
-	static const char *names[] = { "  Mail", "  Writing", "  Signature", "  Look", "  Contacts", "  Connection" };
-	short k, box, from, gap = (short)(gl_hchar / 2);
-	/* six parts in the list; a page of eight rows (Mail's, with the bell's
-	   tick, decided 27 Nov 2026) within the page's box, a row clear of the
+	static const char *names[] = { "  Mail", "  Writing", "  Signature", "  Look", "  Contacts", "  Connection",
+				       "  Gateway" };
+	short k, box, from, gap = (short)(gl_hchar / 6);
+	/* seven parts in the list (Gateway's, decided 2 Dec 2026), two rows and
+	   a sixth apart; a page of eight rows (Mail's, with the bell's tick,
+	   decided 27 Nov 2026) within the page's box, a row of air above the
 	   buttons (fixed 29 Nov 2026: its last tick reached past the box, so
-	   another page didn't clear it, and touched the buttons) */
+	   another page didn't clear it, and touched the buttons; the family's
+	   rule since 2 Dec 2026) */
 	settings_begin(SX + 42, 18);
 	d_band(SX + 42, " Settings");
 	/* the list: plain words on white, the chosen one in a black bar, a
 	   line between it and the settings */
 	list_line = d_add(G_BOX, 0, 0, 0x00001171L, SW, 1, (short)(0 | (1 << 8)), 17);
-	for (k = 0; k < 6; k++) {
+	for (k = 0; k < 7; k++) {
 		npages++;
 		page_tab[npages] = d_add(G_BOXTEXT, TOUCHEXIT, 0, (long)d_ted(names[k], 0, 0x1180),
 					 (short)(0 | (2 << 8)), (short)((2 + k * 2) | ((k * gap) << 8)),
 					 (short)((SW - 1) | (6 << 8)), 1);
 	}
 	box = d_add(G_IBOX, 0, 0, 0, SX - 1, 2, 42, 13);
-	for (k = 1; k <= 6; k++) {
+	for (k = 1; k <= 7; k++) {
 		from = nobj;
 		adding_page = k;
 		d_add(G_STRING, 0, 0, (long)(names[k - 1] + 2), SX, 2, (short)strlen(names[k - 1] + 2), 1);
@@ -1399,14 +1431,17 @@ static short settings_sidebar(short *ok)
 			part_look(SX, 4);
 		else if (k == 5)
 			part_contacts(SX, 4);
-		else
+		else if (k == 6)
 			part_connection(SX, 4);
+		else
+			part_gateway(SX, 4);
 		page_mark(from);
 	}
 	adding_page = 0;
 	d_button(SX + 18, 16, 10, "Cancel", EXIT);
 	*ok = d_button(SX + 30, 16, 10, "OK", EXIT | DEFAULT);
 	d_end();
+	settings_count_crowded(box, *ok);
 	show_page(1, 0);
 	return box;
 }
