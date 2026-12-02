@@ -7,19 +7,15 @@ An e-mail program for the Atari ST, STE, TT and Falcon, written in C for GEM.
 **Highlights**
 
 - **IMAP and POP3 in, SMTP out**, with an Outbox for sending later and copies in Sent.
-- **Secure on any Atari:** through AERA-Gateway, or a Direct connection with TLS 1.2 on a Falcon or TT.
+- **Secure on any Atari:** through AERA-Gateway, or a Direct connection with TLS 1.2 on a TT, Falcon or FireBee.
 - **Hebrew throughout:** right-to-left layout, the Israeli keyboard on F10, Hebrew in vector fonts.
 - **Works offline:** your folders mirrored on disk; read, flag and move, and the server catches up later.
-- **Find** narrows the list as you type; **Search server** looks through the messages' text.
-- **Many messages at once:** mark, flag, move or delete a selection together.
+- **Find** narrows the list as you type, **Search server** looks through the text, and a selection is moved or flagged at once.
 - **Translate** messages, or a few chosen words, on your own network, into the languages you install on it.
-- **People by name** from EContact, and calendar invitations straight into ECal.
+- **Works with the family:** people by name from EContact, invitations into ECal, PDFs in EPDF, links in EWeb and back.
 - **Printing** through NVDI: the message shown, or each one selected, from a new page.
-- **A soft bell** for new mail, in EMail and EMail check: a bell on the STE, TT and Falcon, a gentle chime on an
-  ST, never over another program's sound (Settings > Mail).
-- **EMail check**, a small accessory, tells you about new mail while EMail isn't running (2 MB or more;
-  EMail itself runs on 1 MB).
-- **Any Atari:** TOS 1.04 to 4.x, EmuTOS, MagiC and MiNT, from a 1 MB ST to a Falcon.
+- **EMail check**, a small accessory, tells you of new mail while EMail isn't running, with a soft bell in both.
+- **Any Atari:** TOS 1.04 to 4.x, EmuTOS, MagiC and MiNT, from a 1 MB ST to a Falcon, and the FireBee.
 
 ![EMail on a Falcon in 256 colours: folders, the inbox and a message with its quoted reply in colour](docs/screenshot.png)
 
@@ -55,10 +51,9 @@ To update, copy the new files over the old ones. Every step and tip: [docs/DETAI
 
 Mail providers want encrypted connections, which an ST can't make at a usable speed.
 [AERA-Gateway](https://github.com/whomper/AERA-Gateway), a Raspberry Pi on your home network, does that
-for any Atari: EMail talks plain IMAP, POP3 and SMTP to it, and it reaches your provider over TLS. It also
-translates. On a Falcon or TT it is optional: a Direct
-connection does TLS on the Atari itself. Setting it up, every provider and option: the
-[Gateway's README](https://github.com/whomper/AERA-Gateway#readme); speeds:
+for any Atari: EMail talks plain IMAP, POP3 and SMTP to it, and it reaches your provider over TLS (and
+translates). On a TT, Falcon or FireBee a Direct connection does TLS on the Atari instead. Every provider
+and option: the [Gateway's README](https://github.com/whomper/AERA-Gateway#readme); speeds:
 [docs/DETAILS.md](docs/DETAILS.md#performance-gateway-68030-and-dsp).
 
 ## Building
