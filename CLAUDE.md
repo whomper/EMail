@@ -189,6 +189,14 @@ These come from AERA-Atari's repo template and are the same in every app's CLAUD
 
 EMail is in maintenance mode while EWeb, EPDF and EPlay go to 1.0 (AERA-Atari, ATARI-APP-GUIDELINES.md,
 section 8; AERA-Atari 8ddb463). Until the owner ends it:
+- Done in 2.38 (3 Dec 2026, the owner's word "release all applications so that we have the latest code
+  released", maintenance lifted for it): a message in a window of its own, the whole screen (a double click,
+  Return or Open in the row's menu; the owner's request, `readwin_test.py`); the windows in common's winset
+  (guidelines 3.2); Settings with a Gateway page and no headings; common at 5e2b9b4 (82f67ac's gem.c out
+  again, it cost every app speed). The ST:mono start read +10 to +25 ms in the speed rig; `startprof.py`
+  (gemprof from the entry to the third event call) showed EMail's own work the same as 2.37's to 2 ms, and
+  the hub cleared it. Left out: the pane's header shows the subject only after a whole redraw (as in 2.37);
+  `scroll_test.py` on TT:ttmed fails as in 2.37 (the rig's list arrow on 480 lines). Maintenance is back.
 - Done in 2.37 (1 Dec 2026, the owner's request): the chip chime at the YM's full level (A 15, B 12, C 11,
   2.84 s); bell.c and README's bell row from common 229398f alone. ST:mono's first speed pair flagged two rows;
   three pairs read within a tick. Maintenance is back.
