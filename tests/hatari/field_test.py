@@ -81,8 +81,8 @@ r = rig.Rig(work, machine, serial=(fifo_out, fifo_in))
 checks = []
 # the Settings dialog's list of parts and where to click in a part, by
 # the screen's height
-SPOTS = {480: dict(signature=(140, 226), contacts=(140, 306), sigrow=(260, 152), pdir=(260, 246)),
-         400: dict(signature=(140, 186), contacts=(140, 266), sigrow=(260, 112), pdir=(260, 206))}
+SPOTS = {480: dict(signature=(140, 226), contacts=(140, 290), sigrow=(260, 152), pdir=(260, 246)),
+         400: dict(signature=(140, 186), contacts=(140, 250), sigrow=(260, 112), pdir=(260, 206))}
 NAME = "Dana " + "".join("abcdefghij"[k % 10] for k in range(52))     # 57, and the X: 58
 SIG = "-- " + "a signature line of sixty-four, past what a row shows: " + "xyz1234"
 PDIR = "C:\\" + "\\".join(["econtact", "folders", "deep", "inside", "with", "long", "names", "here", "end1"])
