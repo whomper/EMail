@@ -34,6 +34,8 @@
 #include "mbar.h"
 #include "dialog.h"
 #include "../src/version.h"
+#include "winset.h"
+extern WINSET wins;
 
 short vdi_h, cw, ch, scr_w, scr_h, desk_x, desk_y, desk_w, desk_h, planes;
 short gl_wchar, gl_hchar;
@@ -1527,15 +1529,11 @@ static void command(short cmd)
 			main_closed();
 		}
 		break;
-	case C_NEXTWIN: {
-		/* EMail's other window on top, in turn: the main window and
-		   the editor (the guidelines, 3.2); with one, nothing */
-		short top, d;
-		wind_get(0, WF_TOP, &top, &d, &d, &d);
-		if (main_h > 0 && w_editor.h > 0)
-			wind_set(top == main_h ? w_editor.h : main_h, WF_TOP, 0, 0, 0, 0);
+	case C_NEXTWIN:
+		/* the window longest behind on top, round them all; with one,
+		   nothing (the guidelines, 3.2: common's winset) */
+		winset_next(&wins);
 		break;
-	}
 	case C_REPLY: cmd_reply(0, 0); break;
 	case C_REPLYALL: cmd_reply(1, 0); break;
 	case C_FORWARD: cmd_reply(0, 1); break;
@@ -2155,8 +2153,10 @@ int app_main(void)
 		if (which & MU_BUTTON) {
 			short h = wind_find(ev.mx, ev.my), t, d;
 			wind_get(0, WF_TOP, &t, &d, &d, &d);
-			if (h > 0 && h != t)	/* a click in a window behind: bring it up too */
+			if (h > 0 && h != t) {	/* a click in a window behind: bring it up too */
 				wind_set(h, WF_TOP, 0, 0, 0, 0);
+				winset_topped(&wins, h);
+			}
 			if (win_mouse(ev.mx, ev.my, ev.mbutton, double_click(ev.mx, ev.my), ev.kstate))
 				menu_update();
 			wait_release();

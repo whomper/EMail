@@ -27,12 +27,14 @@
 #include "text.h"
 #include "../src/plat.h"
 #include "panebar.h"
+#include "winset.h"
 
 WIN w_folders, w_list, w_reader, w_editor;
 static WIN *panes[] = { &w_folders, &w_list, &w_reader };
 #define NPANE 3
 
 short main_h = -1;
+WINSET wins;				/* EMail's windows, the main and the editor (3.2) */
 short main_iconified;			/* shown as EMail's icon (WM_ICONIFY) */
 static GRECT mwork;			/* the main window's work area */
 static WIN *focus = &w_list;
@@ -683,9 +685,10 @@ void main_open(void)
 	main_h = wind_create(icon_kind(MAINKIND), desk_x, desk_y, desk_w, desk_h);
 	main_iconified = 0;
 	if (main_h < 0) {
-		alert(1, "[3][No more windows available.][ OK ]");
+		winset_no_window("EMail");
 		return;
 	}
+	winset_add(&wins, main_h, NULL);
 	wind_set_str(main_h, WF_NAME, " EMail ");
 	wind_set_str(main_h, WF_INFO, main_info);
 	{
@@ -710,6 +713,7 @@ void main_close(void)
 		save_main_place();
 	wind_close(main_h);
 	wind_delete(main_h);
+	winset_remove(&wins, main_h);
 	main_h = -1;
 	main_iconified = 0;
 }
@@ -744,9 +748,10 @@ void win_open(WIN *w)
 	w->h = wind_create(icon_kind(EDKIND), desk_x, desk_y, desk_w, desk_h);
 	w->iconified = 0;
 	if (w->h < 0) {
-		alert(1, "[3][No more windows available.|Close a window and try again.][ OK ]");
+		winset_no_window("EMail");
 		return;
 	}
+	winset_add(&wins, w->h, w);
 	wind_set_str(w->h, WF_NAME, w->title);
 	wind_set_str(w->h, WF_INFO, w->info);
 	place_x8(EDKIND, &w->place);
@@ -769,6 +774,7 @@ void win_close(WIN *w)
 	}
 	wind_close(w->h);
 	wind_delete(w->h);
+	winset_remove(&wins, w->h);
 	w->h = -1;
 	w->iconified = 0;
 }

@@ -11,7 +11,8 @@ no network.
 Each step is a screenshot, compared with the one before:
 1. F10: only a small patch at the right end of the top row changes.
 2. The editor (Ctrl+N) over the main window, the main window on top
-   again (^W), the editor closed (^W, ^U): the badge is still there.
+   again (^W), the editor on top again (^W, as it was), the editor closed
+   (^U): the badge is still there.
 3. Settings (Ctrl+,): F10 there takes the badge off the band's right end
    and puts it back (only that patch changes, black round it).
 4. Settings left (Undo): the main window's badge there; F10: the screen
@@ -81,12 +82,16 @@ try:
                                      Image.open(shot).convert("RGB").crop(crop)).getbbox() is None
     r.ctrl("n")
     time.sleep(3)
-    check("the editor opened over the window: the badge still there", badge_there(r.shot("b2-editor")))
+    ed = r.shot("b2-editor")
+    check("the editor opened over the window: the badge still there", badge_there(ed))
     r.ctrl("w")
     time.sleep(2)
-    check("^W, the main window on top: the badge there", badge_there(r.shot("b3-main")))
+    mn = r.shot("b3-main")
+    check("^W, the main window on top: the badge there", badge_there(mn))
+    check("... the main window brought up over the editor (common's winset)", diff(ed, mn) is not None)
     r.ctrl("w")
     time.sleep(2)
+    check("^W again: the editor on top as before", diff(ed, r.shot("b3-editor")) is None)
     r.ctrl("u")
     time.sleep(3)
     check("the editor closed: the badge there", badge_there(r.shot("b3-back")))
