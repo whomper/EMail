@@ -95,8 +95,9 @@ try:
     # Settings' pages each within the page's box (fixed 29 Nov 2026): the
     # band of Mail's last row ("Use the system file selector", its eighth)
     # has ink on Mail and none on Look, which doesn't clear what lies past
-    # the box. The band, from the dialog's title bar: 4 rows down, 7 rows
-    # and 7 gaps of 3/8 of a row more (dialogs.c, ROW(7))
+    # the box. The band, from the dialog's title bar: 2 rows down (no
+    # heading since 3 Dec 2026), 7 rows and 7 gaps of 3/8 of a row more
+    # (dialogs.c, ROW(7))
     from PIL import Image
     mail = Image.open(os.path.join(work, "shots", "k1-ring-on-tick.png")).convert("L")
     look = Image.open(os.path.join(work, "shots", "k3-look-tick.png")).convert("L")
@@ -111,7 +112,7 @@ try:
     if top is None:
         check("Settings' title bar found", False)
     else:
-        y0 = top + 11 * hc + 2 + 7 * (hc * 3 // 8)
+        y0 = top + 9 * hc + 2 + 7 * (hc * 3 // 8)
         band = [(x, y) for y in range(y0 + 2, y0 + hc - 2) for x in range(W // 3, W * 3 // 4)]
         ink = lambda im: sum(1 for p in band if im.getpixel(p) < 128)
         check("Mail's eighth row inside the page (ink %d), cleared on Look (ink %d)" % (ink(mail), ink(look)),
@@ -134,10 +135,10 @@ try:
         names = ["Mail", "Writing", "Signature", "Look", "Contacts", "Connection", "Gateway"]
 
         def tab(k):
-            return (left + 6 * cw, top + (2 + 2 * k) * hc + k * (hc // 6) + hc // 2)
+            return (left + 6 * cw, top + (2 + 2 * k) * hc + hc // 2)
 
-        # the pages' box (dialogs.c: SX 15, from column 14, 42 wide, rows 2 to 15)
-        area = (left + 14 * cw, top + 2 * hc, left + 56 * cw, top + 15 * hc)
+        # the pages' box (dialogs.c: SX 15, from column 14, 42 wide, rows 2 to 13)
+        area = (left + 14 * cw, top + 2 * hc, left + 56 * cw, top + 13 * hc)
         menu(340, 43)                    # Options > Settings...: Mail
         time.sleep(1)
         from PIL import ImageChops

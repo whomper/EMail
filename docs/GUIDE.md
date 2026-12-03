@@ -864,15 +864,30 @@ blue while it runs, and red again when it quits. Settings > Look
 switches them off; monochrome screens look as they always did (links
 are underlined).
 
-**Settings** (Options > Settings, Ctrl+,) has seven parts in its
-sidebar: **Mail** (checking every few minutes, how many messages to load
-at a time, keeping read messages on disk, starting offline, the file selector), **Writing** (where lines
-wrap), **Signature**, **Look**
-(colours; dialogs have the AES's own 3D look wherever it draws one: TOS
-4, MagiC, XaAES and EmuTOS in colour), **Contacts** (EContact's file, below), **Connection** (the
-time zone, the protocol log and the translation) and **Gateway** (the
-Direct connection and the DSP; the Gateway's address is each account's
-server, in Options > Accounts... > Edit).
+**Settings** (Options > Settings, Ctrl+,) has seven pages in its
+sidebar; the black bar names the page shown.
+
+- **Mail:** how often to check, the bell, how many messages to load at a
+  time, the size above which a message comes without its attachments,
+  keeping read messages on disk, starting offline, and the file selector.
+- **Writing:** the column where your lines wrap.
+- **Signature:** four lines added to new messages, replies and forwards,
+  from every account.
+- **Look:** **Use colours**, on screens with 16 colours or more: the
+  selection, unread counts, flags, quoted text and links; with four
+  colours, links in blue. Dialogs have the AES's own 3D look wherever it
+  draws one (TOS 4, MagiC, XaAES and EmuTOS in colour).
+- **Contacts:** reading EContact's `CONTACTS.TXT` when EContact isn't
+  loaded, and EContact's folder; with EContact loaded, EMail asks it
+  (below).
+- **Connection:** the time zone, and the language to translate into,
+  with **Languages...** for the ones the Gateway has.
+- **Gateway:** the Direct connection (off: the Gateway) and the DSP. The
+  Gateway's address is each account's server, in Options > Accounts... >
+  Edit.
+
+The protocol log is switched on and off in the Options menu alone
+(**Options > Write a log**).
 
 **Save the attachment as** is the file dialog every AERA program saves
 with: the drive and the folder at the top (the last folders in its

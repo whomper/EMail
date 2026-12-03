@@ -1232,7 +1232,6 @@ static void settings_load(void)
 	snprintf(s_wrap, sizeof(s_wrap), "%d", opt.wrap);
 	s_on[T_KEEP] = opt.keepcache;
 	s_on[T_START] = opt.startoffline;
-	s_on[T_LOG] = opt.log;
 	s_on[T_FALCON] = dlg_falcon;
 	s_on[T_DSP] = opt.dsp;
 	s_on[T_COLOUR] = opt.colour;
@@ -1313,18 +1312,12 @@ static void part_signature(short x, short y)
 	d_add(G_BOX, 0, 0, 0x00FF1100L, x, ROW(0), SIG_W, SIG_ROWS);
 	for (k = 0; k < SIG_ROWS; k++)
 		d_long(x, (short)((y + k) | (2 << 8)), s_sig[k], SIG_W, SIG_CAP, 0);
-	d_add(G_STRING, 0, 0, (long)"Added to new messages, replies and", x, (short)(y + SIG_ROWS + 1), 34, 1);
-	d_add(G_STRING, 0, 0, (long)"forwards from every account.", x, (short)(y + SIG_ROWS + 2), 28, 1);
 }
 
 static void part_look(short x, short y)
 {
 	rows_at(y);
 	d_tick(x, ROW(0), "Use colours", T_COLOUR);
-	d_add(G_STRING, 0, 0, (long)"on screens with 16 colours or more:", x + 3, ROW(1), 35, 1);
-	d_add(G_STRING, 0, 0, (long)"selection, unread counts, flags,", x + 3, ROW(2), 32, 1);
-	d_add(G_STRING, 0, 0, (long)"quoted text, links; with four", x + 3, ROW(3), 29, 1);
-	d_add(G_STRING, 0, 0, (long)"colours, links in blue", x + 3, ROW(4), 22, 1);
 }
 
 /* EContact's contacts file, when EContact isn't loaded (the guidelines,
@@ -1333,11 +1326,10 @@ static void part_contacts(short x, short y)
 {
 	rows_at(y);
 	d_tick(x, ROW(0), "When EContact isn't loaded, read", T_PFILE);
-	d_add(G_STRING, 0, 0, (long)"its contacts file (CONTACTS.TXT)", x + 3, ROW(1), 32, 1);
+	d_add(G_STRING, 0, 0, (long)"its contacts file", x + 3, ROW(1), 17, 1);
 	d_add(G_STRING, 0, 0, (long)"EContact's folder:", x, ROW(3), 18, 1);
 	pdir_field = d_framed(d_long(x, ROW(4), s_pdir, PDIR_W, sizeof(s_pdir) - 1, 0));
 	pdir_btn = d_button(x + PDIR_W + 2, ROW(4), 5, "...", TOUCHEXIT);	/* to column 39 */
-	d_add(G_STRING, 0, 0, (long)"With EContact loaded, EMail asks it.", x, ROW(6), 36, 1);
 }
 
 static void part_connection(short x, short y)
@@ -1347,30 +1339,29 @@ static void part_connection(short x, short y)
 	zone_label();
 	zone_btn = d_add(G_BOXTEXT, TOUCHEXIT, 0, (long)d_ted(s_zlabel, 0, 0x1180), x + 11, ROW(0), 29, 1);
 	((TEDINFO *)tree[zone_btn].ob_spec)->te_thickness = -1;
-	d_tick(x, ROW(1), "Write a log (EMAIL.LOG)", T_LOG);
-	/* the Gateway's translation (Options > Translate): on this page, not
+	/* the log is in the Options menu alone (decided 3 Dec 2026: no
+	   Advanced page, Settings has no log). The Gateway's translation (Options > Translate): on this page, not
 	   the first one Settings draws as it opens (its time on an ST); not
 	   on Gateway's page, being no part of the connection (decided 2 Dec
 	   2026, AERA-Atari f85f175) */
-	d_add(G_STRING, 0, 0, (long)"Translate messages into", x, ROW(2), 23, 1);
+	d_add(G_STRING, 0, 0, (long)"Translate messages into", x, ROW(1), 23, 1);
 	lang_label();
-	lang_btn = d_add(G_BOXTEXT, TOUCHEXIT, 0, (long)d_ted(s_llabel, 0, 0x1180), x + FX - 4, ROW(2), 14, 1);
+	lang_btn = d_add(G_BOXTEXT, TOUCHEXIT, 0, (long)d_ted(s_llabel, 0, 0x1180), x + FX - 4, ROW(1), 14, 1);
 	((TEDINFO *)tree[lang_btn].ob_spec)->te_thickness = -1;
 	/* which languages the Gateway has (the family's dialog, common/ui/langs.c) */
-	langs_btn = d_button(x, ROW(3), 14, "Languages...", TOUCHEXIT);
+	langs_btn = d_button(x, ROW(2), 14, "Languages...", TOUCHEXIT);
 }
 
 /* the Gateway, or a Direct connection instead (the family's Gateway page,
    decided 2 Dec 2026: was Secure). EMail's Gateway address is each
-   account's server, so the page has no address of its own */
+   account's server, so the page has no address of its own; the help
+   says so (no explanations in Settings, decided 3 Dec 2026) */
 static void part_gateway(short x, short y)
 {
 	rows_at(y);
 	d_tick(x, ROW(0), "Direct connection: TLS on this Atari", T_FALCON);
-	d_add(G_STRING, 0, 0, (long)"(68020 or better); off: the Gateway", x + 3, ROW(1), 35, 1);
+	d_add(G_STRING, 0, 0, (long)"(68020 or better)", x + 3, ROW(1), 17, 1);
 	d_tick(x + 3, ROW(2), "Use the DSP for the signatures", T_DSP);
-	d_add(G_STRING, 0, 0, (long)"The Gateway's address is each account's", x, ROW(4), 39, 1);
-	d_add(G_STRING, 0, 0, (long)"server (Options > Accounts... > Edit).", x, ROW(5), 38, 1);
 }
 
 #define SW 13			/* the list's width */
@@ -1397,49 +1388,49 @@ static short settings_sidebar(short *ok)
 {
 	static const char *names[] = { "  Mail", "  Writing", "  Signature", "  Look", "  Contacts", "  Connection",
 				       "  Gateway" };
-	short k, box, from, gap = (short)(gl_hchar / 6);
-	/* seven parts in the list (Gateway's, decided 2 Dec 2026), two rows and
-	   a sixth apart; a page of eight rows (Mail's, with the bell's tick,
+	short k, box, from;
+	/* seven parts in the list (Gateway's, decided 2 Dec 2026), two rows
+	   apart, the last a row clear of the dialog's foot; a page of eight rows (Mail's, with the bell's tick,
 	   decided 27 Nov 2026) within the page's box, a row of air above the
 	   buttons (fixed 29 Nov 2026: its last tick reached past the box, so
 	   another page didn't clear it, and touched the buttons; the family's
 	   rule since 2 Dec 2026) */
-	settings_begin(SX + 42, 18);
+	settings_begin(SX + 42, 16);
 	d_band(SX + 42, " Settings");
 	/* the list: plain words on white, the chosen one in a black bar, a
 	   line between it and the settings */
-	list_line = d_add(G_BOX, 0, 0, 0x00001171L, SW, 1, (short)(0 | (1 << 8)), 17);
+	list_line = d_add(G_BOX, 0, 0, 0x00001171L, SW, 1, (short)(0 | (1 << 8)), 15);
 	for (k = 0; k < 7; k++) {
 		npages++;
 		page_tab[npages] = d_add(G_BOXTEXT, TOUCHEXIT, 0, (long)d_ted(names[k], 0, 0x1180),
-					 (short)(0 | (2 << 8)), (short)((2 + k * 2) | ((k * gap) << 8)),
+					 (short)(0 | (2 << 8)), (short)(2 + k * 2),
 					 (short)((SW - 1) | (6 << 8)), 1);
 	}
-	box = d_add(G_IBOX, 0, 0, 0, SX - 1, 2, 42, 13);
+	box = d_add(G_IBOX, 0, 0, 0, SX - 1, 2, 42, 11);
 	for (k = 1; k <= 7; k++) {
 		from = nobj;
 		adding_page = k;
-		d_add(G_STRING, 0, 0, (long)(names[k - 1] + 2), SX, 2, (short)strlen(names[k - 1] + 2), 1);
-		d_add(G_BOX, 0, 0, 0x00001171L, SX, (short)(3 | (2 << 8)), 40, (short)(0 | (1 << 8)));
+		/* no heading or line over the page: the list's black bar names it
+		   (the family's rule, decided 3 Dec 2026) */
 		if (k == 1)
-			part_mail(SX, 4);
+			part_mail(SX, 2);
 		else if (k == 2)
-			part_writing(SX, 4);
+			part_writing(SX, 2);
 		else if (k == 3)
-			part_signature(SX, 4);
+			part_signature(SX, 2);
 		else if (k == 4)
-			part_look(SX, 4);
+			part_look(SX, 2);
 		else if (k == 5)
-			part_contacts(SX, 4);
+			part_contacts(SX, 2);
 		else if (k == 6)
-			part_connection(SX, 4);
+			part_connection(SX, 2);
 		else
-			part_gateway(SX, 4);
+			part_gateway(SX, 2);
 		page_mark(from);
 	}
 	adding_page = 0;
-	d_button(SX + 18, 16, 10, "Cancel", EXIT);
-	*ok = d_button(SX + 30, 16, 10, "OK", EXIT | DEFAULT);
+	d_button(SX + 18, 14, 10, "Cancel", EXIT);
+	*ok = d_button(SX + 30, 14, 10, "OK", EXIT | DEFAULT);
 	d_end();
 	settings_count_crowded(box, *ok);
 	show_page(1, 0);
@@ -1467,7 +1458,6 @@ int dlg_settings(void)
 	opt.wrap = (short)atoi(s_wrap);
 	opt.keepcache = s_on[T_KEEP];
 	opt.startoffline = s_on[T_START];
-	opt.log = s_on[T_LOG];
 	dlg_falcon = s_on[T_FALCON];
 	opt.dsp = s_on[T_DSP];
 	opt.colour = s_on[T_COLOUR];
