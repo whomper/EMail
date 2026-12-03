@@ -21,6 +21,7 @@
 #include "textsel.h"
 #include "filepick.h"
 #include "people_ask.h"
+#include "tos.h"
 
 MSG *cur_msg;
 char *cur_raw;
@@ -36,6 +37,12 @@ typedef struct {
 	short quote;		/* body: the quote depth of the line it is part of */
 	long link;		/* body: the first of links[] that doesn't end before it */
 } LINE;
+
+/* where the message is drawn: the main window's pane, or its own
+   window while that is open (w_readwin); the pane's header keeps its
+   subject either way */
+static WIN *rd = &w_reader;
+static void rd_also(void);
 
 static char *head;		/* header lines, \n separated */
 static char *body;		/* text with tabs expanded */
@@ -57,7 +64,7 @@ static void free_layout(void)
 	free(lines);
 	lines = 0;
 	nlines = 0;
-	w_reader.total = 0;
+	rd->total = 0;
 }
 
 static long selection;		/* several messages selected: how many */
@@ -108,7 +115,7 @@ static void forget(void)
 	free(links);
 	links = 0;
 	cur_uid = 0;
-	w_reader.top = 0;
+	rd->top = 0;
 }
 
 void reader_clear(void)
@@ -119,9 +126,10 @@ void reader_clear(void)
 	forget();
 	win_title(&w_reader, "Message");
 	win_info(&w_reader, "");
-	win_sliders(&w_reader);
+	win_sliders(rd);
 	if (!blank)		/* "No message selected" already: not drawn again */
-		win_redraw(&w_reader, 0);
+		win_redraw(rd, 0);
+	rd_also();
 }
 
 #ifdef DRAW_TRACE
@@ -203,7 +211,7 @@ static short quote_depth(const char *s, long n)
    of its own when a message is shown: the guidelines' Speed) */
 static void layout_lines(void)
 {
-	short width = TEXT_COLS(w_reader.work.w);
+	short width = TEXT_COLS(rd->work.w);
 	long hl = head ? strlen(head) : 0, max, *br, nb, i;
 	const char *p;
 	free_layout();
@@ -263,13 +271,13 @@ static void layout_lines(void)
 	sel_gen++;		/* new lines: a selection of the old ones is gone */
 	ts_clear(&sel);
 	view_now();
-	w_reader.total = nlines;
+	rd->total = nlines;
 }
 
 static void layout(void)
 {
 	layout_lines();
-	win_sliders(&w_reader);
+	win_sliders(rd);
 }
 
 static void resized(WIN *w)
@@ -381,12 +389,12 @@ static void make_body(void)
 /* the link under the mouse: its place in links[], or -1 */
 static long link_at(short mx, short my)
 {
-	short cols = TEXT_COLS(w_reader.work.w), x0 = TEXT_X(w_reader.work.x), idx;
+	short cols = TEXT_COLS(rd->work.w), x0 = TEXT_X(rd->work.x), idx;
 	long i, at, k;
 	LINE *l;
-	if (!cur_msg || !body || mx < x0 || my < w_reader.work.y)
+	if (!cur_msg || !body || mx < x0 || my < rd->work.y)
 		return -1;
-	i = w_reader.top + (my - w_reader.work.y) / ch;
+	i = rd->top + (my - rd->work.y) / ch;
 	if (i < 0 || i >= nlines || lines[i].kind != L_BODY)
 		return -1;
 	l = &lines[i];
@@ -427,7 +435,8 @@ void reader_selection(long n)
 		snprintf(t, sizeof(t), "%s messages", num(n));
 		win_title(&w_reader, t);
 	}
-	win_redraw(&w_reader, 0);
+	win_redraw(rd, 0);
+	rd_also();
 }
 
 static char *dup0(const char *s)
@@ -563,7 +572,7 @@ static void make_head(void)
 /* EContact's names came, or changed: the header lines again */
 void reader_names_came(void)
 {
-	long top = w_reader.top;
+	long top = rd->top;
 	char *was = head;
 	if (!cur_msg || !head)
 		return;
@@ -578,8 +587,8 @@ void reader_names_came(void)
 	}
 	free(was);
 	layout();
-	win_scroll_to(&w_reader, top);
-	win_redraw(&w_reader, 0);
+	win_scroll_to(rd, top);
+	win_redraw(rd, 0);
 }
 
 /* the tooltip over a name in the header lines: its address; over a
@@ -589,17 +598,17 @@ int reader_tip(short mx, short my, char *out, int size)
 	long i;
 	short col;
 	int k;
-	if (!cur_msg || !head || w_reader.work.w <= 0 || mx < w_reader.work.x || my < w_reader.work.y ||
-	    mx >= w_reader.work.x + w_reader.work.w || my >= w_reader.work.y + w_reader.work.h)
+	if (!cur_msg || !head || rd->work.w <= 0 || mx < rd->work.x || my < rd->work.y ||
+	    mx >= rd->work.x + rd->work.w || my >= rd->work.y + rd->work.h)
 		return 0;
 	if ((i = link_at(mx, my)) >= 0) {	/* a link: where it goes */
 		str_copy(out, links[i].url, size);
 		return 1;
 	}
-	i = w_reader.top + (my - w_reader.work.y) / ch;
+	i = rd->top + (my - rd->work.y) / ch;
 	if (i < 0 || i >= nlines || lines[i].kind != L_HEAD)
 		return 0;
-	col = (mx - TEXT_X(w_reader.work.x)) / cw;
+	col = (mx - TEXT_X(rd->work.x)) / cw;
 	if (col < 0 || col >= lines[i].n)
 		return 0;
 	for (k = 0; k < ntips; k++) {
@@ -695,7 +704,7 @@ void reader_show_layout(void)
 			info = "HTML shown as text";
 		str_copy(w_reader.info, info, sizeof(w_reader.info));
 	}
-	w_reader.top = 0;
+	rd->top = 0;
 	show_mark(8);
 	busy(1);
 	layout_lines();
@@ -722,8 +731,9 @@ void reader_show_draw(void)
 	}
 #endif
 	status("");
-	win_sliders(&w_reader);
-	win_redraw(&w_reader, 0);
+	win_sliders(rd);
+	win_redraw(rd, 0);
+	rd_also();
 	if (opt.translate && !translated)
 		xlate_shown();		/* Options > Translate: the whole message to the Gateway */
 }
@@ -814,12 +824,12 @@ static TSVIEW view;
 
 static short text_x0(void)
 {
-	return TEXT_X(w_reader.work.x);
+	return TEXT_X(rd->work.x);
 }
 
 static short text_cols(void)
 {
-	return TEXT_COLS(w_reader.work.w);
+	return TEXT_COLS(rd->work.w);
 }
 
 static const char *v_line(void *ud, long n, long *len)
@@ -941,7 +951,7 @@ static void sel_redraw(void)
 {
 	long a, b;
 	if (ts_dirty(&sel, &a, &b))
-		win_redraw_lines(&w_reader, a, b - a + 1);
+		win_redraw_lines(rd, a, b - a + 1);
 }
 
 /* the chosen words, if any, to the clipboard (^C); 0 if none */
@@ -977,6 +987,10 @@ static void draw(WIN *w, GRECT *clip)
 	long i, rows = win_rows(w) + 1, first, last;
 	short cols = TEXT_COLS(w->work.w), x0 = TEXT_X(w->work.x);
 	fill(clip, 0);
+	if (w != rd) {		/* the pane, while the message has its own window */
+		text_at(x0, w->work.y + ch, "Shown in its own window.", 24, cols, TX_LIGHT);
+		return;
+	}
 	if (!cur_msg && selection > 1) {
 		static const char *how[] = {
 			"Message menu, right-click or keys for all of them:",
@@ -1301,6 +1315,10 @@ static int choose(WIN *w, long i, short mx, short clicks, short kstate)
 static void click(WIN *w, short mx, short my, short clicks, short kstate)
 {
 	long i = w->top + (my - w->work.y) / ch, k;
+	if (w != rd) {		/* the pane: its window brought up */
+		reader_window();
+		return;
+	}
 	if (cur_msg && choose(w, i, mx, clicks, kstate))
 		return;			/* words chosen */
 	k = link_at(mx, my);
@@ -1343,6 +1361,10 @@ static void insert_at(WIN *w, short *x, short *y)
 static void rclick(WIN *w, short mx, short my)
 {
 	long i = w->top + (my - w->work.y) / ch, k = link_at(mx, my);
+	if (w != rd) {
+		message_menu(mx, my, 1);
+		return;
+	}
 	view_now();
 	if (cur_msg && ts_has(&sel, &view) && ts_inside(&sel, &view, i, mx)) {
 		/* on the words chosen: copy them, or their translation in a box
@@ -1401,6 +1423,8 @@ static int key(WIN *w, short kstate, short k)
 {
 	long rows = win_rows(w), page = rows > 1 ? rows - 1 : 1;	/* a page keeps a line (W5) */
 	int sh = key_shift(kstate, k) != 0;
+	if (w != rd)
+		return 0;
 	switch (KEY_SCAN(k)) {
 	case 0x48: win_scroll_to(w, w->top - (sh ? page : 1)); return 1;
 	case 0x50: win_scroll_to(w, w->top + (sh ? page : 1)); return 1;
@@ -1411,9 +1435,94 @@ static int key(WIN *w, short kstate, short k)
 	return 0;
 }
 
+/* ---------------- the message's own window ---------------- */
+
+WIN w_readwin;
+
+/* its name: the program's, then the subject (the guidelines' window
+   title: " EMail - Subject ") */
+static void rw_name(void)
+{
+	char t[sizeof(w_readwin.title)];
+	snprintf(t, sizeof(t), " EMail - %.80s ", cur_msg ? w_reader.title : "Message");
+	win_title(&w_readwin, t);
+}
+
+/* the view the message isn't in, brought up to date: the pane's note
+   and header, or the window's name */
+static void rd_also(void)
+{
+	if (rd == &w_reader)
+		return;
+	win_redraw(&w_reader, 0);
+	rw_name();
+}
+
+void reader_window(void)
+{
+	if (w_readwin.h > 0) {
+		win_top(&w_readwin);
+		return;
+	}
+	/* the whole screen, for reading (the owner, 3 Dec 2026) */
+	w_readwin.place.x = desk_x;
+	w_readwin.place.y = desk_y;
+	w_readwin.place.w = desk_w;
+	w_readwin.place.h = desk_h;
+	w_readwin.top = 0;
+	w_readwin.total = 0;
+	win_open(&w_readwin);
+	if (w_readwin.h <= 0)
+		return;
+	rd = &w_readwin;
+	layout_lines();		/* at the window's width */
+	rw_name();
+	win_sliders(&w_readwin);
+	win_redraw(&w_reader, 0);	/* the pane: its note (the window's own WM_REDRAW draws it) */
+	menu_update();
+	{
+		/* the rigs' check: where it opened (tests/hatari/readwin_test.py) */
+		char t[64];
+		snprintf(t, sizeof(t), "READWIN open %d %d %d %d\n", w_readwin.work.x, w_readwin.work.y,
+			 w_readwin.work.w, w_readwin.work.h);
+		nf_debug(t);
+	}
+}
+
+void reader_window_close(void)
+{
+	if (w_readwin.h <= 0)
+		return;
+	win_close(&w_readwin);
+	rd = &w_reader;
+	w_reader.top = 0;
+	layout_lines();		/* back at the pane's width */
+	win_sliders(&w_reader);
+	if (main_h > 0)
+		win_redraw(&w_reader, 0);
+	menu_update();
+	nf_debug("READWIN closed\n");
+}
+
+static void rw_closed(WIN *w)
+{
+	(void)w;
+	reader_window_close();
+}
+
 void reader_init(void);
 void reader_init(void)
 {
+	w_readwin.h = -1;
+	w_readwin.line_h = ch;
+	w_readwin.draw = draw;
+	w_readwin.click = click;
+	w_readwin.rclick = rclick;
+	w_readwin.insert_at = insert_at;
+	w_readwin.key = key;
+	w_readwin.resized = resized;
+	w_readwin.closed = rw_closed;
+	strcpy(w_readwin.title, " EMail ");
 	w_reader.h = -1;
 	w_reader.pane = 1;
 	w_reader.draw = draw;

@@ -199,7 +199,7 @@ void menu_update(void)
 	check(C_FIND, find_active());
 	enable(C_SAVEATT, free_ && msg && cur_msg->nparts > 0);
 	enable(C_PRINT, some);
-	enable(C_NEXTWIN, ed && main_h > 0);
+	enable(C_NEXTWIN, winset_count(&wins) > 1);
 	enable(C_SEND, free_ && ed);
 	enable(C_SAVEOUT, ed);
 	enable(C_ATTACH, ed);
@@ -343,7 +343,7 @@ static int in_front(void)
 	if (main_h <= 0 || main_iconified)
 		return 0;
 	wind_get(0, WF_TOP, &top, &d, &d, &d);
-	return top == main_h || (w_editor.h > 0 && top == w_editor.h);
+	return top == main_h || (w_editor.h > 0 && top == w_editor.h) || (w_readwin.h > 0 && top == w_readwin.h);
 }
 
 /* Open: the main window up, with the Inbox of the account the news was
@@ -1525,6 +1525,8 @@ static void command(short cmd)
 				w_editor.closed(&w_editor);
 			else
 				win_close(&w_editor);
+		} else if (win_topmost() == &w_readwin) {
+			reader_window_close();
 		} else {
 			main_closed();
 		}
@@ -1597,6 +1599,8 @@ static void command(short cmd)
 			win_redraw_all();
 			list_refresh();
 			win_redraw(&w_reader, 0);
+			if (w_readwin.h > 0)
+				win_redraw(&w_readwin, 0);
 		}
 		break;
 	case C_FALCON:
@@ -1743,7 +1747,7 @@ static int shortcut(short kstate, short key)
 	}
 	/* Insert opens the context menu where the selection is, or at the
 	   pane's top left (decided 10 Nov 2026: D17) */
-	if (scan == 0x52 && !(kstate & (K_LSHIFT | K_RSHIFT)) && top && top->rclick && (top->pane || top == &w_editor)) {
+	if (scan == 0x52 && !(kstate & (K_LSHIFT | K_RSHIFT)) && top && top->rclick && (top->pane || top == &w_editor || top == &w_readwin)) {
 		short x = top->work.x, y = top->work.y + top->head_h;
 		if (top->insert_at)
 			top->insert_at(top, &x, &y);
@@ -1817,6 +1821,10 @@ static void crash_quit(const char *what)
 	if (w_editor.h > 0) {
 		wind_close(w_editor.h);
 		wind_delete(w_editor.h);
+	}
+	if (w_readwin.h > 0) {
+		wind_close(w_readwin.h);
+		wind_delete(w_readwin.h);
 	}
 	if (main_h > 0) {
 		wind_close(main_h);

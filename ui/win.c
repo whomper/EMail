@@ -68,6 +68,8 @@ WIN *win_find(short handle)
 {
 	if (handle > 0 && handle == w_editor.h)
 		return &w_editor;
+	if (handle > 0 && handle == w_readwin.h)
+		return &w_readwin;
 	return 0;
 }
 
@@ -732,6 +734,12 @@ void win_relayout(void)
 		win_sliders(&w_editor);
 		win_redraw(&w_editor, 0);
 	}
+	if (w_readwin.h > 0 && !w_readwin.iconified) {
+		w_readwin.line_h = ch;
+		if (w_readwin.resized)
+			w_readwin.resized(&w_readwin);
+		win_redraw(&w_readwin, 0);
+	}
 }
 
 void win_open(WIN *w)
@@ -830,7 +838,9 @@ int win_icon_on_top(void)
 {
 	short t, d;
 	wind_get(0, WF_TOP, &t, &d, &d, &d);
-	return t > 0 && ((t == main_h && main_iconified) || (t == w_editor.h && w_editor.iconified));
+	if (t > 0 && t == main_h)
+		return main_iconified;
+	return win_find(t) && win_find(t)->iconified;
 }
 
 int win_is_top(WIN *w)
@@ -1143,7 +1153,8 @@ int win_mouse(short mx, short my, short button, short clicks, short kstate)
 {
 	short h = wind_find(mx, my), i;
 	GRECT r;
-	if (h > 0 && ((h == main_h && main_iconified) || (h == w_editor.h && w_editor.iconified)))
+	WIN *own = win_find(h);
+	if (h > 0 && ((h == main_h && main_iconified) || (own && own->iconified)))
 		return 0;	/* an icon takes no clicks */
 	if (h > 0 && h == main_h) {
 		if (on_divider(mx, my, 1)) {
@@ -1172,11 +1183,11 @@ int win_mouse(short mx, short my, short button, short clicks, short kstate)
 		}
 		return 1;
 	}
-	if (h > 0 && h == w_editor.h && inside(&w_editor.work, mx, my)) {
-		if ((button & 2) && w_editor.rclick)
-			w_editor.rclick(&w_editor, mx, my);
-		else if (w_editor.click)
-			w_editor.click(&w_editor, mx, my, clicks, kstate);
+	if (own && inside(&own->work, mx, my)) {	/* the editor, the message's window */
+		if ((button & 2) && own->rclick)
+			own->rclick(own, mx, my);
+		else if (own->click)
+			own->click(own, mx, my, clicks, kstate);
 		return 1;
 	}
 	return 0;

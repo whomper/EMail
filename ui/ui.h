@@ -71,6 +71,11 @@ const char *person_shown(const char *addr);
 
 /* windows (win.c) */
 extern WIN w_folders, w_list, w_reader, w_editor;
+/* the message in a window of its own, the whole screen (a double click
+   on a row, Return, the list's Open; decided 3 Dec 2026): reader.c */
+extern WIN w_readwin;
+void reader_window(void);		/* opened, or brought up */
+void reader_window_close(void);
 void win_open(WIN *w);
 void win_close(WIN *w);
 void win_top(WIN *w);

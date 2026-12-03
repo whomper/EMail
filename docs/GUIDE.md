@@ -309,7 +309,12 @@ EMail's main window has three panes, like a modern mail program:
   in the first place, and are blue where there are colours; `!` in the
   second place is flagged, `@` in the third probably has attachments. In
   Sent and the Outbox it shows who you wrote to. Its header shows how
-  many messages are loaded and how many there are.
+  many messages are loaded and how many there are. Double-click a
+  message (or press Return on it, or choose **Open** in its right-click
+  menu) to read it in a window of its own that fills the screen; the
+  message pane then says so. ^W goes between it and the main window,
+  ^U or its closer shuts it, and the message you pick in the list next
+  shows in it.
 - **Message** (bottom right): the selected message. Click an attachment
   line (`»`) to save it: **Save the attachment as**, the family's file
   dialog, opens with its name proposed and the files of its type listed

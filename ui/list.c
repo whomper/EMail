@@ -795,7 +795,7 @@ static void select_row(long i, int open)
 		   reader and the folders) */
 		win_ensure_visible(&w_list, sel);
 		if (open)
-			win_focus(&w_reader);
+			reader_window();	/* its own window (the owner, 3 Dec 2026) */
 		return;
 	}
 	sel = i;
@@ -822,7 +822,7 @@ static void select_row(long i, int open)
 	win_redraw_lines(&w_list, sel, 1);
 	show_sel();
 	if (open)
-		win_focus(&w_reader);
+		reader_window();
 }
 
 /* the message waiting to be shown: it is, unless the selection moved
@@ -1171,10 +1171,9 @@ void message_menu(short mx, short my, int with_open)
 	if (r < 0)
 		return;
 	if (cmd[r] == -1) {
-		if (shown)
-			win_focus(&w_reader);
-		else
+		if (!shown)
 			reader_show(h);
+		reader_window();	/* Open: the message in its own window, as a double click */
 	} else if (cmd[r]) {
 		if (!popup_put_back)
 			win_redraw_area(&popup_area);
