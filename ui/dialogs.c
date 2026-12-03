@@ -1349,7 +1349,9 @@ static void part_connection(short x, short y)
 	lang_btn = d_add(G_BOXTEXT, TOUCHEXIT, 0, (long)d_ted(s_llabel, 0, 0x1180), x + FX - 4, ROW(1), 14, 1);
 	((TEDINFO *)tree[lang_btn].ob_spec)->te_thickness = -1;
 	/* which languages the Gateway has (the family's dialog, common/ui/langs.c) */
-	langs_btn = d_button(x, ROW(2), 14, "Languages...", TOUCHEXIT);
+	/* half a row further down: its 3D outset well clear of the pop-up
+	   above (decided 3 Dec 2026) */
+	langs_btn = d_button(x, (short)(ROW(2) + ((gl_hchar / 2) << 8)), 14, "Languages...", TOUCHEXIT);
 }
 
 /* the Gateway, or a Direct connection instead (the family's Gateway page,
