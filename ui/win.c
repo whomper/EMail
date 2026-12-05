@@ -365,11 +365,20 @@ static void trace_top(WIN *w)
 	snprintf(t, sizeof(t), "TOP %s %ld", trace_name(w), w->top);
 	pf_debug(t);
 }
+/* each WM_ARROWED the main window is given, and its part: "ARROWED 3"
+   (tests/hatari/arrowhold_test.py counts them a press) */
+static void trace_arrowed(short part)
+{
+	char t[20];
+	snprintf(t, sizeof(t), "ARROWED %d", part);
+	pf_debug(t);
+}
 #else
 #define trace(what, w, r) ((void)0)
 #define trace_begin() ((void)0)
 #define trace_end(what, w, r) ((void)0)
 #define trace_top(w) ((void)0)
+#define trace_arrowed(part) ((void)0)
 #endif
 
 static void draw_main(GRECT *clip)
@@ -1280,6 +1289,7 @@ static void main_message(short *msg)
 	case WM_ARROWED:
 		/* the arrows scroll the pane under the pointer, else the
 		   message pane, whose the window's sliders are (D37) */
+		trace_arrowed(msg[4]);
 		if (!main_iconified) {
 			WIN *pw[3];
 			ARROW_PANE ap[3];

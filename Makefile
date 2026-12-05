@@ -70,7 +70,7 @@ PATARI  := $(patsubst plat_tos,plat_tos pad_plat,$(patsubst tls_ovl,tls_ovl pad_
 PUI     := $(patsubst main,main pad_main,$(UI))
 PADS    := $(foreach p,nf conn store ovl plat tlsovl main,-Wl,-u,pad_$(p)) -Wl,-u,pad_store_ro -Wl,-u,pad_tlsovl_ro
 OBJS0   := $(OBJDIR)/crt0.o $(OBJDIR)/sting_s.o $(OBJDIR)/nf.o $(OBJDIR)/pad_nf.o $(OBJDIR)/crash_s.o \
-           $(addprefix $(OBJDIR)/,$(addsuffix .o,$(PCORE) ovl pad_ovl $(PATARI) $(PUI) cpucheck bell_snd))
+           $(addprefix $(OBJDIR)/,$(addsuffix .o,$(PCORE) ovl pad_ovl $(PATARI) $(PUI) cpucheck bell_snd gem_emu))
 # 2.21's pads (the syncs of 17 Nov 2026 moved nearly every function): after
 # each object, code, read-only data, data and BSS in bytes, so everything
 # outside the files the syncs changed is at 2.20's places modulo 256, as
@@ -84,7 +84,7 @@ KEEP := nf:194:0:0:0 pad_nf:0:0:252:0 util:194:183:0:0 conn:192:0:0:0 pad_conn:1
 	folders:0:0:248:4 sting_s:0:0:92:0 charset:170:0:0:0 mime:172:0:0:0 imap:174:0:0:0 pop3:152:0:0:0 store:22:0:0:0 mail:48:0:0:252 \
 	arrowed:202:0:0:0 help:220:0:0:0 print:186:0:102:152 crash_s:0:0:0:176 libc:62:0:252:0 popup:230:0:0:0 dsp_ovl:60:0:0:0 \
 	theme:34:0:0:0 dirlist:36:0:200:162 etheme:0:0:0:244 alert:190:0:0:0 pad_ovl:94:0:0:240 bell:240:0:0:8 filepick:168:0:0:0 \
-	winset:84:0:0:0 fsel:8:0:0:0
+	winset:84:0:0:0 fsel:8:0:0:0 gem_emu:252:0:0:0
 kp_obj   = $(word 1,$(subst :, ,$(1)))
 kp_size  = $(word $(2),$(subst :, ,$(1)))
 OBJS    := $(foreach o,$(OBJS0),$(o) $(foreach k,$(KEEP),$(if $(filter $(OBJDIR)/$(call kp_obj,$(k)).o,$(o)),$(OBJDIR)/keep_$(call kp_obj,$(k)).o)))
@@ -183,7 +183,7 @@ CHKDIR  := build/chk
 CHKOBJ  := sting_s nf util charset mime links conn imap pop3 store newmail futil bidi secret ctime tz \
            ovl libc tos plat_tos net_tos sting gem tls_ovl bigbuf \
            emailchk notify aboutline dsp_ovl av alert dialog aboutbox accmem bgwork twin busy field clip clipedit crash crash_s text click cpucheck \
-           bell bell_snd
+           bell bell_snd gem_emu
 binary/emailchk.acc: FORCE | binary
 	$(MAKE) OBJDIR=$(CHKDIR) APPCF= TRACECF="-ffunction-sections -fdata-sections" $(CHKDIR)/emailchk.elf
 	PRGFLAGS=7 python3 common/tools/elf2tos.py $(CHKDIR)/emailchk.elf $@
