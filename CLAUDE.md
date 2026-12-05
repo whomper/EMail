@@ -189,6 +189,14 @@ These come from AERA-Atari's repo template and are the same in every app's CLAUD
 
 EMail is in maintenance mode while EWeb, EPDF and EPlay go to 1.0 (AERA-Atari, ATARI-APP-GUIDELINES.md,
 section 8; AERA-Atari 8ddb463). Until the owner ends it:
+- Done in 2.39 (5 Dec 2026, the owner's word "release the other apps too with the scroll fix", maintenance lifted
+  for it): common at 320fb1c (AERA-Atari 9021b0e): gem_emu.c linked last in EMAIL.PRG and EMAILCHK.ACC, one
+  click one step on a window's arrow or track under TOS's own AES (a fast Falcon's TOS 4.04 repeated every
+  20 ms: a click moved two pages), a held arrow after 250 ms, at most once each 60 ms; panebar's pause watches
+  the button. The KEEP pads keep 2.38's places mod 256, the program's end too (gem_emu's 232 bytes of BSS: with
+  the end 24 bytes off, the Falcon-4:16 start read +10 to +15 ms). `arrowhold_test.py` (the message pane and
+  the list: a click, short clicks, the track, a 1.5 s hold, with each press's WM_ARROWED count). Left out: its
+  list case on TT:ttmed (the rig's arrow on that screen, as `scroll_test.py`). Maintenance is back.
 - Done in 2.38 (3 Dec 2026, the owner's word "release all applications so that we have the latest code
   released", maintenance lifted for it): a message in a window of its own, the whole screen (a double click,
   Return or Open in the row's menu; the owner's request, `readwin_test.py`); the windows in common's winset
