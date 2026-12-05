@@ -15,8 +15,9 @@ panebar.c), it checks:
 
 - one click on the down arrow moves one line;
 - five short clicks (30 to 150 ms, half a second apart) one line each;
-- the arrow held for 1.5 s moves several lines;
-- one click on the track under the slider moves one page.
+- one click on the track under the slider moves one page;
+- the arrow held for 1.5 s moves several lines (last: a fast
+  machine's hold can reach the list's end).
 
 It prints each press's WM_ARROWED count and lines moved.
 
@@ -160,15 +161,6 @@ def pane_checks(name, pane, x, y, track_y):
 
     before = top_now(pane)
     n = mark()
-    press(x, y, HOLD * 1000)
-    r.settle(2, 15)
-    a, t = since(n, pane)
-    moved = top_now(pane) - before
-    print("    held %.1f s: WM_ARROWED %d, lines %d in %d steps" % (HOLD, a, moved, len(t)))
-    check("%s: the arrow held %.1f s, several lines (%d)" % (name, HOLD, moved), moved >= 3)
-
-    before = top_now(pane)
-    n = mark()
     r.click(x, track_y)
     r.settle(2, 15)
     a, t = since(n, pane)
@@ -177,6 +169,14 @@ def pane_checks(name, pane, x, y, track_y):
     check("%s: one click on the track, one page (%d lines in %d step)" % (name, moved, len(t)),
           len(t) == 1 and moved > 3)
 
+    before = top_now(pane)
+    n = mark()
+    press(x, y, HOLD * 1000)
+    r.settle(2, 15)
+    a, t = since(n, pane)
+    moved = top_now(pane) - before
+    print("    held %.1f s: WM_ARROWED %d, lines %d in %d steps" % (HOLD, a, moved, len(t)))
+    check("%s: the arrow held %.1f s, several lines (%d)" % (name, HOLD, moved), moved >= 3)
 
 try:
     r.settle(40, 120)                    # boot, log in, mirror the inbox
