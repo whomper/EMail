@@ -296,8 +296,11 @@ EMail first offers the server only ChaCha20-Poly1305, which the 68030
 decrypts twice as fast as AES-GCM; a server that refuses gets every
 cipher on a second try (well under a second, once per session). The log
 says which was used ("secure: TLS 1.2, ECDHE-RSA, ChaCha20-Poly1305").
-A bigger TCP receive window in STinG's configuration (32000 rather than
-10000) lets the Falcon receive while it decrypts.
+On a NetUSBee or EtherNEC, keep STinG's TCP receive window at about four
+full packets: 5840, with MSS 1460 and Delay 10 on a Falcon or TT. The card
+holds only three or four packets, so a bigger window makes the sender's
+bursts overflow it and the transfer slows to a crawl (on a Falcon: 350 KB/s
+at 2920, under 30 KB/s at 8760).
 
 ## The main window
 
