@@ -193,6 +193,14 @@ These come from AERA-Atari's repo template and are the same in every app's CLAUD
 
 EMail is in maintenance mode while EWeb, EPDF and EPlay go to 1.0 (AERA-Atari, ATARI-APP-GUIDELINES.md,
 section 8; AERA-Atari 8ddb463). Until the owner ends it:
+- Done in 2.40 (7 Dec 2026, the owner's word "yes to both, release Gateway 1.79 and EMail", maintenance lifted
+  for it): Translate waits while the Gateway loads its languages (a 503 after a languages job): no alert, the
+  status line says so, asked again every 3 s for up to a minute, Esc or Undo stops it, an alert only after the
+  minute; the other alerts tell apart not answering, refused (its whole reason) and not installed, lines of 30 or
+  fewer. `translate_test.py` case 6. The '?' between the words was translategate's (Argos packages carry the
+  source's SentencePiece model only; U+2581 left in the answer), fixed in AERA-Gateway 1.79. The KEEP pads keep
+  2.38's places mod 256, the read-only data and the program's end too (xlate's rodata pad 232). Maintenance is
+  back.
 - Done in 2.39 (5 Dec 2026, the owner's word "release the other apps too with the scroll fix", maintenance lifted
   for it): common at 320fb1c (AERA-Atari 9021b0e): gem_emu.c linked last in EMAIL.PRG and EMAILCHK.ACC, one
   click one step on a window's arrow or track under TOS's own AES (a fast Falcon's TOS 4.04 repeated every
