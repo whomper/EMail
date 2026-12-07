@@ -25,6 +25,14 @@ an emulated Falcon with the test build (build/trace/email.prg says
 5. Into a language the Gateway hasn't installed (German): its 422 gives
    the alert that names Settings > Languages ("TRANSLATE not installed"
    on the console).
+6. The Gateway loading its languages (as after a languages job, decided
+   7 Dec 2026): translategate's stand-in ready only some seconds after it
+   starts, so it answers 503 meanwhile. A message read: no alert, EMail
+   asks again every few seconds ("TRANSLATE loading") and shows the
+   translation once it is ready; Translate... on words the same, its box
+   once ready. Never ready within the minute: the alert that says so
+   ("TRANSLATE failed"); Esc during Translate...'s wait stops it
+   ("TRANSLATE stopped").
 
     translate_test.py WORKDIR [MACHINE]   (make build/trace/email.prg first)
 
@@ -85,6 +93,15 @@ tg = subprocess.Popen([sys.executable, gate, "--port", str(TRANSLATE), "--bind",
 os.makedirs(os.path.join(hd, "AUTO"))
 rig.install_prg(hd, os.path.join(ROOT, "build", "trace", "email.prg"))
 rig.fakesting(os.path.join(hd, "AUTO"))
+
+
+def loading_gate(load):
+    """translategate with its stand-in engine ready `load` seconds from now"""
+    code = ("import sys; sys.path.insert(0, %r); import translategate as t; "
+            "t.StandIn.__init__.__defaults__ = (0.0, %f); "
+            "sys.argv = ['translategate', '--port', '%d', '--bind', '127.0.0.1']; t.main()"
+            % (os.path.dirname(gate), load, TRANSLATE))
+    return subprocess.Popen([sys.executable, "-c", code], stdout=open(gate_log, "a"), stderr=subprocess.STDOUT)
 
 
 def inf(translate, to="en"):
@@ -277,6 +294,70 @@ try:
         print("the stand-in was asked:", [(m, p) for m, p, _ in fg.log])
     finally:
         fg.stop()
+
+    # 6. the Gateway loading its languages: 503 until its engine is ready
+    inf(True)
+    tg = loading_gate(60)                # ready some 15 s after the message is first sent
+    bridge, r = start()
+    try:
+        time.sleep(40)
+        r.click(330, 108)                # the Hebrew one: 503, asked again until ready
+        time.sleep(8)
+        r.shot("t12-loading")
+        waits = traced().count("TRANSLATE loading")
+        check("loading: the message waits for the Gateway, no alert", waits >= 1 and
+              "TRANSLATE failed" not in traced(), "; ".join(traced()))
+        time.sleep(30)
+        load_shot = r.shot("t13-loaded")
+        check("... and shows its translation once the Gateway is ready",
+              traced().count("TRANSLATE loading") > waits and "TRANSLATE failed" not in traced() and
+              ImageChops.difference(reader(off_shot), reader(load_shot)).getbbox() is not None,
+              "; ".join(traced()))
+        tg.terminate()
+        tg.wait()
+        tg = loading_gate(10)            # Translate... while it loads
+        n = traced().count("TRANSLATE loading")
+        r.click(*WORD, double=True)
+        time.sleep(2)
+        chosen = r.shot("t14-chosen")
+        r.rclick(*WORD)
+        time.sleep(2)
+        r.click(WORD[0] + 20, WORD[1] + 24)
+        time.sleep(20)
+        box = r.shot("t15-loaded-box")
+        check("Translate... while loading: it waits, then its box",
+              traced().count("TRANSLATE loading") > n and "TRANSLATE failed" not in traced() and
+              ImageChops.difference(Image.open(chosen).convert("RGB"),
+                                    Image.open(box).convert("RGB")).getbbox() is not None,
+              "; ".join(traced()))
+        r.key(K["RETURN"])
+        time.sleep(3)
+        tg.terminate()
+        tg.wait()
+        tg = loading_gate(600)           # never ready within the minute
+        r.click(330, 124)                # the next message: waits, then the alert
+        time.sleep(80)
+        r.shot("t16-not-ready")
+        check("never ready: after a minute the alert that says so", "TRANSLATE failed" in traced(),
+              "; ".join(traced()))
+        r.key(K["RETURN"])
+        time.sleep(3)
+        r.click(330, 108)                # back to the Hebrew one, its translation kept
+        time.sleep(4)
+        r.click(*WORD, double=True)
+        time.sleep(2)
+        r.rclick(*WORD)
+        time.sleep(2)
+        r.click(WORD[0] + 20, WORD[1] + 24)
+        time.sleep(6)
+        r.key(0x01)                      # Esc: the wait stops
+        time.sleep(4)
+        r.shot("t17-stopped")
+        check("Esc during Translate...'s wait stops it", "TRANSLATE stopped" in traced(),
+              "; ".join(traced()))
+    finally:
+        r.stop()
+        bridge.terminate()
 finally:
     tg.terminate()
     smtp.terminate()

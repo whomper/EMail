@@ -216,6 +216,8 @@ void xlate_shown(void);
 void xlate_cancel(void);
 void xlate_step(void);
 int xlate_running(void);
+int xlate_waiting(void);
+void xlate_stop_wait(void);
 void xlate_toggle(void);
 void xlate_words(const char *atari, long n);
 #include "translate.h"

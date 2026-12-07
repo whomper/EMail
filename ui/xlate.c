@@ -26,6 +26,7 @@
 #include "conn.h"
 #include "translate.h"
 #include "langs.h"
+#include "busy.h"
 #include "../src/plat.h"
 
 /* the test build says on the console each time the Gateway is asked
@@ -58,6 +59,77 @@ static void say_not_installed(void)
 {
 	TRACE("TRANSLATE not installed");
 	alert(1, "[1][That language isn't installed on|the Gateway's translation service:|Settings > Languages.][ OK ]");
+}
+
+/* the Gateway's 503 while its engine loads (after a languages job it
+   restarts and reads the models again: decided 7 Dec 2026): no alert, the
+   status line says so, and it is asked again every few seconds for up to a
+   minute; Esc stops the wait. Only then an alert. */
+#define LOAD_EVERY 3000UL
+#define LOAD_FOR 60000UL
+#define LOADING "Translating: the Gateway is loading its languages..."
+static unsigned long wait_from, wait_next;	/* the message's wait: since, next ask */
+static int waiting;
+
+static int loading(const char *err)
+{
+	return !strcmp(err, translate_refusal(503));
+}
+
+/* the Gateway refused (translate_refusal's words), as against not answering */
+static int refused(const char *err)
+{
+	static const int codes[] = { 400, 413, 422, 503, 504, 0 };
+	int i;
+	for (i = 0; i < (int)(sizeof(codes) / sizeof(codes[0])); i++)
+		if (!strcmp(err, translate_refusal(codes[i])))
+			return 1;
+	return 0;
+}
+
+/* the reason on up to two alert lines of 30 (the family's alert breaks
+   longer ones), broken at a space; '|', ']'
+   and '[' are the alert's own */
+static void wrap2(const char *s, char *a, char *b)
+{
+	char t[72];
+	int n = 0, cut;
+	for (; *s && n < 64; s++)
+		t[n++] = (*s == '|' || *s == '[' || *s == ']') ? ' ' : *s;
+	t[n] = 0;
+	if (n <= 30) {
+		strcpy(a, t);
+		b[0] = 0;
+		return;
+	}
+	for (cut = 30; cut > 0 && t[cut] != ' '; cut--)
+		;
+	if (!cut)
+		cut = 30;
+	memcpy(a, t, cut);
+	a[cut] = 0;
+	str_copy(b, t + cut + (t[cut] == ' '), 31);
+}
+
+/* what went wrong, said plainly: the Gateway not there, still loading
+   after the wait, or refusing (with its reason, whole) */
+static void say_failed(const char *err)
+{
+	char a[40], b[40];
+	if (not_installed(err)) {
+		say_not_installed();
+		return;
+	}
+	TRACE("TRANSLATE failed");
+	if (loading(err)) {
+		alert(1, "[1][The Gateway is still loading|its languages after a minute,|so nothing was translated.|Try again in a little while.][ OK ]");
+		return;
+	}
+	wrap2(err, a, b);
+	if (refused(err))
+		alert(1, "[1][The Gateway's translation|service didn't translate it:|%s|%s][ OK ]", a, b[0] ? b : " ");
+	else
+		alert(1, "[1][The Gateway's translation|service doesn't answer: is|the Gateway on, and on the|network?|(%s)][ OK ]", a);
 }
 
 /* the three phases of work handed to the Gateway on the status line
@@ -130,6 +202,7 @@ static const char *gateway(void)
 static void drop(void)
 {
 	running = 0;
+	waiting = 0;
 	free(src);
 	src = 0;
 	sb_free(&got);
@@ -138,6 +211,23 @@ static void drop(void)
 int xlate_running(void)
 {
 	return running;
+}
+
+/* the message's translation waits for the Gateway to load (main.c: a
+   slower timer meanwhile, and Esc stops it) */
+int xlate_waiting(void)
+{
+	return running && waiting;
+}
+
+void xlate_stop_wait(void)
+{
+	if (!xlate_waiting())
+		return;
+	TRACE("TRANSLATE stopped");
+	wait_from = 0;
+	drop();
+	status("Not translated.");
 }
 
 /* the reader shows the translation: the first paragraph is the subject */
@@ -216,6 +306,7 @@ void xlate_cancel(void)
 {
 	if (running)
 		status("");
+	wait_from = 0;
 	drop();
 }
 
@@ -229,6 +320,15 @@ void xlate_step(void)
 		xlate_cancel();
 		return;
 	}
+	if (waiting) {
+		if ((long)(pf_ms() - wait_next) < 0)
+			return;
+		/* asked again from the first piece */
+		sb_free(&got);
+		sb_init(&got);
+		translate_begin(&t, gateway(), TR_PORT, opt.translate_to, 0, src, (long)strlen(src));
+		waiting = 0;
+	}
 	busy(1);
 	phases_on("Translating...");
 	r = translate_step(&t, &got);
@@ -239,14 +339,28 @@ void xlate_step(void)
 		return;		/* the next piece in the next turn */
 	if (r < 0) {
 		int stopped = !strcmp(t.err, "stopped");
+		unsigned long now = pf_ms();
+		if (!stopped && loading(t.err)) {
+			if (!wait_from)
+				wait_from = now ? now : 1;
+			if (now - wait_from < LOAD_FOR) {
+				TRACE("TRANSLATE loading");
+				waiting = 1;
+				wait_next = now + LOAD_EVERY;
+				status(LOADING);
+				return;
+			}
+		}
+		wait_from = 0;
 		drop();
 		status("");
-		if (!stopped && not_installed(t.err)) {
-			say_not_installed();
-		} else if (!stopped && !told) {
-			told = 1;
-			alert(1, "[1][The translation service on the|Gateway doesn't answer: is it on?|(%.40s)][ OK ]", t.err);
-		} else if (!stopped) {
+		if (stopped)
+			;
+		else if (not_installed(t.err) || refused(t.err) || !told) {
+			if (!refused(t.err) && !not_installed(t.err))
+				told = 1;
+			say_failed(t.err);
+		} else {
 			status("Not translated: the Gateway doesn't answer.");
 		}
 		return;
@@ -257,6 +371,7 @@ void xlate_step(void)
 		char *a = cs_to_atari(got.s ? got.s : "", got.len, CS_UTF8, &an);
 		int k = next_keep;
 		running = 0;
+		wait_from = 0;
 		free(src);
 		src = 0;
 		sb_free(&got);
@@ -360,7 +475,7 @@ const TR_LANGS *xlate_installed(void)
 	conn_stop = 0;
 	if (!r) {
 		if (strcmp(err, "stopped"))
-			alert(1, "[1][The translation service on the|Gateway doesn't answer: is it on?|(%.40s)][ OK ]", err);
+			say_failed(err);
 		return 0;
 	}
 	installed_known = 1;
@@ -388,6 +503,7 @@ void xlate_words(const char *atari, long n)
 	long un, an;
 	char *u, *a, from[TR_LANG], err[160];
 	int same = 0, r;
+	unsigned long from_ms = 0;
 	SBUF out;
 	const char *host = gateway();
 	if (!host[0]) {
@@ -405,18 +521,41 @@ void xlate_words(const char *atari, long n)
 	from[0] = 0;
 	err[0] = 0;
 	TRACE("TRANSLATE words");
-	phases_on("Translating...");
-	r = translate_piece(host, TR_PORT, opt.translate_to, 0, u, un, &out, from, &same, err, sizeof(err));
-	phases_off();
+	for (;;) {
+		unsigned long at;
+		phases_on("Translating...");
+		r = translate_piece(host, TR_PORT, opt.translate_to, 0, u, un, &out, from, &same, err, sizeof(err));
+		phases_off();
+		if (r || !loading(err))
+			break;
+		/* the Gateway is loading: asked again every few seconds for up to
+		   a minute, the bee up and Esc stopping it */
+		at = pf_ms();
+		if (!from_ms)
+			from_ms = at;
+		TRACE("TRANSLATE loading");
+		status(LOADING);
+		while (!conn_stop && pf_ms() - at < LOAD_EVERY)
+			busy_idle();
+		if (conn_stop) {
+			TRACE("TRANSLATE stopped");
+			str_copy(err, "stopped", sizeof(err));
+			break;
+		}
+		if (pf_ms() - from_ms >= LOAD_FOR)
+			break;
+		sb_free(&out);
+		sb_init(&out);
+		from[0] = 0;
+		err[0] = 0;
+	}
 	if (!r) {
 		busy(0);
-		status("");
+		status(strcmp(err, "stopped") ? "" : "Not translated.");
 		free(u);
 		sb_free(&out);
-		if (not_installed(err))
-			say_not_installed();
-		else if (strcmp(err, "stopped"))
-			alert(1, "[1][The translation service on the|Gateway doesn't answer: is it on?|(%.40s)][ OK ]", err);
+		if (strcmp(err, "stopped"))
+			say_failed(err);
 		conn_stop = 0;
 		return;
 	}

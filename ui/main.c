@@ -2086,7 +2086,7 @@ int app_main(void)
 		} else {
 			which = busy_key(&ev) ? MU_KEYBD : evnt_multi_(MU_MESAG | MU_KEYBD | MU_BUTTON | MU_TIMER | MU_M1,
 									 0x101, 3, 0,
-									 win_redraw_waiting() || list_show_waiting() || win_sliders_waiting() || xlate_running() ? 0 : find_waiting() ? 20 : tip_wait(1000),
+									 xlate_waiting() ? 250 : win_redraw_waiting() || list_show_waiting() || win_sliders_waiting() || xlate_running() ? 0 : find_waiting() ? 20 : tip_wait(1000),
 									 msg, &ev);
 		}
 		bell_poll();		/* the bell ended: the sound settings back */
@@ -2153,6 +2153,11 @@ int app_main(void)
 		}
 		if ((which & MU_KEYBD) && win_icon_on_top())
 			which &= ~MU_KEYBD;	/* an icon takes no keys */
+		if ((which & MU_KEYBD) && xlate_waiting() &&
+		    (KEY_SCAN(ev.kreturn) == 0x01 || KEY_SCAN(ev.kreturn) == 0x61)) {
+			xlate_stop_wait();	/* Esc or Undo: the wait for the Gateway stops */
+			which &= ~MU_KEYBD;
+		}
 		if (which & MU_KEYBD) {
 			WIN *top = win_topmost();
 			if (!shortcut(ev.kstate, ev.kreturn) && top && top->key)
