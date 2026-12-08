@@ -854,6 +854,7 @@ void list_show_later(int all)
 	win_redraw_lines(&w_list, sel, 1);
 	list_titles();
 	folders_build();
+	menu_update();	/* its commands (Save attachment, Print): no click or command came after it */
 }
 
 /* Shift+click: this one in or out of the selection; Control+click: all
