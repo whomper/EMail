@@ -34,12 +34,13 @@ package's EMail says so if it is started on the other's machine). In either:
 | `EMAIL.PRG` | the program, for the ST, STE, TT and Falcon |
 | `EMAIL.HYP`, `EMAIL.REF` | the user guide, opened by the Help key |
 | `TLS.OVL`, `CACERT.PEM`, `ROOTS.DAT` | a Direct connection on a TT, Falcon or FireBee: TLS and the root certificates |
+| `TLS060.OVL` | the same TLS for a CT60 or CT63 (68060); the standard package only |
 | `EMAILCHK.ACC` | EMail check, the new-mail accessory (optional; 2 MB or more) |
 | `EMAIL.RSC`, `EMAILNV.RSC`, `*.ICN` | the desktop icon ([which one](docs/GUIDE.md#the-desktop-icon)) |
 
 1. Copy `EMAIL.PRG`, `EMAIL.HYP` and `EMAIL.REF` to a folder of their own, such as `C:\EMAIL\`.
 2. Set up [AERA-Gateway](https://github.com/whomper/AERA-Gateway) on a Raspberry Pi with your
-   provider's servers. Or, on a Falcon or TT, copy `TLS.OVL`, `CACERT.PEM` and `ROOTS.DAT` beside
+   provider's servers. Or, on a Falcon or TT, copy `TLS.OVL` (and `TLS060.OVL` on a CT60 or CT63), `CACERT.PEM` and `ROOTS.DAT` beside
    `EMAIL.PRG` and switch on **Options > Direct connection**.
 3. Start EMail and fill in your account in **Options > Accounts**. Gmail, iCloud, Yahoo and Fastmail need
    an [app password](docs/GUIDE.md#app-passwords-gmail-icloud-yahoo-fastmail).

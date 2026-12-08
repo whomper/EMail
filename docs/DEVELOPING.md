@@ -8,7 +8,7 @@ The detail behind the README's Building, Source and Tests sections.
 
 ```sh
 sudo apt install gcc-m68k-linux-gnu python3   # Debian/Ubuntu; no MiNTLib needed
-make                          # binary/EMAIL.PRG, EMAILCHK.ACC, TLS.OVL (common's, as it is), CACERT.PEM and
+make                          # binary/EMAIL.PRG, EMAILCHK.ACC, TLS.OVL and TLS060.OVL (common's, as they are), CACERT.PEM and
                               # ROOTS.DAT; binary/firebee/: the FireBee package's EMAIL.PRG, EMAILCHK.ACC, TLS.OVL
 make test                     # unit tests on this computer, the fuzz inputs again, the gateway's tests
 make cftest                   # the FireBee package's mail core under qemu-m68k -cpu cfv4e, against this computer's
@@ -43,7 +43,9 @@ an accessory keeps its Desk entry and says it each time it is opened (nothing at
 (`build/cf/`) under `qemu-m68k -cpu cfv4e` against the same driver on this computer
 (`tests/coldfire/`). A Direct connection's TLS is not in it but in `TLS.OVL` (the AERA
 guidelines, 7.4): BearSSL, `tls.c` and the DSP code, 68030 code built once for the family in AERA-Atari
-(`common/tlsovl/TLS.OVL`) and copied to `binary/` as it is. `common/atari/tls_ovl.c` loads it the
+(`common/tlsovl/TLS.OVL`) and copied to `binary/` as it is, with its 68060 build `TLS060.OVL` for a CT60 or
+CT63 (the standard package only; decided 8 Dec 2026). On a 68060 `tls_ovl.c` loads `TLS060.OVL` when it is
+beside the program, else `TLS.OVL`. `common/atari/tls_ovl.c` loads it the
 first time a Direct connection needs it, on a 68020 or better; an ST never does, and an `EMAIL.INF`
 from a Falcon with `FALCON=1` keeps it while the ST goes through the gateway. The builds on this
 computer (`make test`, `make itest`) link `tls.c` and BearSSL themselves. `ROOTS.DAT` is

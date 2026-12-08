@@ -42,11 +42,13 @@ ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..")
 
 def install_prg(hd, src=None, ovl=True):
     """email.prg onto drive C: (work/hd), from binary/ (or src, a test
-    build such as build/trace/email.prg), and TLS.OVL next to it as the
-    release has it (ovl=False: without, for the alert it gives)"""
+    build such as build/trace/email.prg), and TLS.OVL and TLS060.OVL next
+    to it as the release has them (ovl=False: without, for the alert it
+    gives)"""
     shutil.copy(src or os.path.join(ROOT, "binary", PRG), os.path.join(hd, PRG))
     if ovl:
-        shutil.copy(os.path.join(ROOT, "binary", "tls.ovl"), os.path.join(hd, "tls.ovl"))
+        for f in ("tls.ovl", "tls060.ovl"):
+            shutil.copy(os.path.join(ROOT, "binary", f), os.path.join(hd, f))
     print("program:", PRG, "from", src or "binary/", "with TLS.OVL" if ovl else "without TLS.OVL", flush=True)
 
 

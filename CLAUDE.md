@@ -131,9 +131,10 @@ These come from AERA-Atari's repo template and are the same in every app's CLAUD
   with the next one.
 - **A release** carries `EMAIL.PRG` (the ST, STE, TT and Falcon), `EMAILCHK.ACC` (EMail check, the
   new-mail accessory: `ui/emailchk.c`, `src/newmail.c`), `TLS.OVL` (common's, copied as it
-  is, never built here: guidelines 7.4), `EMAIL.HYP` and `.REF` (hcp from `common/tools/build-hcp.sh`),
+  is, never built here: guidelines 7.4) and `TLS060.OVL` (its 68060 build, for a CT60 or CT63; the standard
+  package only, decided 8 Dec 2026), `EMAIL.HYP` and `.REF` (hcp from `common/tools/build-hcp.sh`),
   `CACERT.PEM`, `ROOTS.DAT` and the icon, in `email-x.y.zip`; and `email-x.y-firebee.zip`, the
-  FireBee package with the same names inside: nothing else, no loose files (decided 22 Nov 2026;
+  FireBee package with the same names inside but `TLS060.OVL`: nothing else, no loose files (decided 22 Nov 2026;
   guidelines 7.4). `EMAIL.PRG` and `EMAILCHK.ACC` built for the ColdFire by
   `common/tools/mkfirebee.py` (`binary/firebee/`), common's `tlsfb.ovl` as `TLS.OVL`, each
   package's alert naming the other (`make cftest` and `tests/hatari/firebee_test.py` when they

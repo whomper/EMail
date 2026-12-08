@@ -94,7 +94,7 @@ HDRS    := $(wildcard src/*.h atari/*.h atari/include/*.h ui/*.h \
            common/src/*.h common/atari/*.h common/atari/include/*.h common/ui/*.h common/dsp/*.h)
 
 # what goes onto the Atari: binary/ (built, never committed)
-all: binary/email.prg binary/emailchk.acc binary/tls.ovl binary/roots.dat \
+all: binary/email.prg binary/emailchk.acc binary/tls.ovl binary/tls060.ovl binary/roots.dat \
 	binary/firebee/email.prg binary/firebee/emailchk.acc binary/firebee/tls.ovl
 
 binary/email.prg: $(OBJDIR)/mail.elf common/tools/elf2tos.py | binary
@@ -117,6 +117,11 @@ binary/firebee/tls.ovl: common/tlsovl/tlsfb.ovl | binary/firebee
 
 # the family's TLS.OVL as AERA-Atari built it: copied, never built here
 binary/tls.ovl: common/tlsovl/tls.ovl | binary
+	cp $< $@
+# and its 68060 build, for a CT60 or CT63 (decided 8 Dec 2026; guidelines 7.4):
+# tls_ovl.c loads it there when it is beside EMAIL.PRG, else tls.ovl. The
+# standard package only: a FireBee loads tlsfb.ovl as tls.ovl
+binary/tls060.ovl: common/tlsovl/tls060.ovl | binary
 	cp $< $@
 
 
@@ -452,7 +457,7 @@ binary/email.hyp: docs/GUIDE.md tools/mkhelp.py VERSION docs/front.json docs/hel
 # email-x.y-firebee.zip, the same names inside (decided 22 Nov 2026;
 # EUpdate takes the one for the machine it runs on)
 SHARED  := binary/cacert.pem binary/roots.dat binary/email.hyp binary/email.ref
-DIST    := binary/email.prg binary/emailchk.acc binary/tls.ovl $(SHARED)
+DIST    := binary/email.prg binary/emailchk.acc binary/tls.ovl binary/tls060.ovl $(SHARED)
 DISTFB  := binary/firebee/email.prg binary/firebee/emailchk.acc binary/firebee/tls.ovl $(SHARED)
 ICONS   := icons/EMAIL.RSC icons/EMAILNV.RSC icons/EMAIL.ICN icons/EMAILMK.ICN
 dist: all help

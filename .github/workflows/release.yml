@@ -61,6 +61,19 @@ jobs:
         run: make test
       - name: Build
         run: make dist HCP="$RUNNER_TEMP/hcp/hcp"
+      - name: Check the packages
+        # what each zip must hold (the guidelines, 7.4): the same names in both, and the
+        # standard one also tls060.ovl, TLS.OVL's 68060 build (decided 8 Dec 2026)
+        run: |
+          V=$(cat VERSION)
+          common="cacert.pem email.hyp email.prg email.ref emailchk.acc icons/email.icn icons/email.rsc icons/emailmk.icn icons/emailnv.rsc roots.dat tls.ovl"
+          want_std=$(printf '%s\n' $common tls060.ovl | sort | tr '\n' ' ')
+          want_fb=$(printf '%s\n' $common | sort | tr '\n' ' ')
+          got_std=$(unzip -Z1 "dist/email-$V.zip" | grep -v '/$' | sort | tr '\n' ' ')
+          got_fb=$(unzip -Z1 "dist/email-$V-firebee.zip" | grep -v '/$' | sort | tr '\n' ' ')
+          echo "standard: $got_std"; echo "firebee:  $got_fb"
+          [ "$got_std" = "$want_std" ] || { echo "::error::email-$V.zip holds $got_std, not $want_std"; exit 1; }
+          [ "$got_fb" = "$want_fb" ] || { echo "::error::email-$V-firebee.zip holds $got_fb, not $want_fb"; exit 1; }
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
