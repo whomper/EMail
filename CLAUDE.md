@@ -58,7 +58,7 @@ These come from AERA-Atari's repo template and are the same in every app's CLAUD
      decided 30 Nov 2026, cf6a516), on real TOS images and NVDI (`~/.aera`; EmuTOS is no evidence for a release),
      each named in the report with `describe()`: the reference configuration (Falcon-4:256 with NVDI), Falcon-4:16
      without NVDI, ST:mono with TOS 1.04, TT:ttmed, MiNT + XaAES on a 32-bit screen (decided 8 Dec 2026, AERA-Atari
-     5ee1613b: `common/tests/aranym/run.py WORK binary/email.prg --copy ... --steps "..."`, ARAnyM's 68040 with
+     5ee1613b: `common/tests/aranym/run.py WORK binary/email.prg --copy ... --steps "..." --expect "EMAIL quit: out of the AES"`, ARAnyM's 68040 with
      EmuTOS 1.4, FreeMiNT 1.17.0, XaAES and fVDI at 800x600x32, `apt install aranym`; EmuTOS is this row's one
      exception to real TOS; `--depth 16` and `--depth 24` too when a path for more than 8 planes changes; the TT
      stays in TT:ttmed, `common/tests/xaaes` for EMail's own MiNT rigs), and EMail check's first and second boot; one boot with NatFeats off (`natoff_test.py`) folded into one of them. The other rows
