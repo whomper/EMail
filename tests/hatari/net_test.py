@@ -83,7 +83,8 @@ ok = False
 try:
     time.sleep(40)                       # boot, log in, mirror the inbox
     r.shot("n1-inbox")
-    r.click(330, 108)                    # newest message: the Hebrew one
+    # newest message: the Hebrew one (640x200 is shown doubled: its first row lower down)
+    r.click(330, 117 if machine.endswith(":med") else 108)
     time.sleep(12)                       # downloaded over the serial line
     r.shot("n2-read")
     r.ctrl("r")                          # reply
