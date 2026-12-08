@@ -197,6 +197,13 @@ These come from AERA-Atari's repo template and are the same in every app's CLAUD
 
 EMail is in maintenance mode while EWeb, EPDF and EPlay go to 1.0 (AERA-Atari, ATARI-APP-GUIDELINES.md,
 section 8; AERA-Atari 8ddb463). Until the owner ends it:
+- Done in 2.41 (8 Dec 2026, maintenance lifted for it): Save all attachments, in the File menu and the
+  message's context menu, with EWeb's blue progress line in a strip at the window's foot while saving
+  (`ui/savejob.c`, common's progbar.c; the bytes of attachments left on the server, Esc or Undo stops it); a
+  name already there asks Replace | Skip | Stop, Skip the default. `saveall_test.py`. With it: the menu updated
+  when a clicked message is shown a turn later (`list_show_later`; Save attachment and Print had stayed
+  greyed since 4 Nov), common at ebe40d75, net_test's ST:med click. Left out: the pane's header (as since
+  2.37), the TT:ttmed scroll rig. ST:low and TT:ttlow stop at the 640-wide alert, as always. Maintenance is back.
 - Done in 2.40 (7 Dec 2026, the owner's word "yes to both, release Gateway 1.79 and EMail", maintenance lifted
   for it): Translate waits while the Gateway loads its languages (a 503 after a languages job): no alert, the
   status line says so, asked again every 3 s for up to a minute, Esc or Undo stops it, an alert only after the
