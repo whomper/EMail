@@ -122,7 +122,7 @@ took EFTP's downloads from 40 to 75 KB/s.
 - People by name from EContact, the AERA address book: in the list, the message and the To: line,
   with the address in a tooltip; Ctrl+B picks people and groups in EContact's window. Where EContact
   runs only now and then (short of memory), EMail can read its `CONTACTS.TXT` instead (Settings > Contacts)
-- Attachments: save them with the file selector; attach files when writing
+- Attachments: save one or all of them, with the family's file dialog and a progress bar; attach files when writing
 - Calendar invitations go to ECal, the AERA calendar: double-click one and ECal's New Event dialog
   opens filled in from it
 - HTML-only mail shown as text

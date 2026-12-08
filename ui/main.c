@@ -72,6 +72,7 @@ static const MBAR_ITEM m_file[] = {
 	{ "Send Outbox", 0, C_SENDQ },
 	{ "-", 0, 0 },
 	{ "Save attachment...", 0, C_SAVEATT },
+	{ "Save all attachments...", 0, C_SAVEALL },
 	{ "Print...", "^P", C_PRINT },	/* the family's ^P (decided 21 Nov 2026) */
 	{ "-", 0, 0 },
 	{ "Close window", "^U", C_CLOSE },
@@ -198,6 +199,7 @@ void menu_update(void)
 	enable(C_FIND, cur_folder != 0);
 	check(C_FIND, find_active());
 	enable(C_SAVEATT, free_ && msg && cur_msg->nparts > 0);
+	enable(C_SAVEALL, free_ && msg && cur_msg->nparts > 1);
 	enable(C_PRINT, some);
 	enable(C_NEXTWIN, winset_count(&wins) > 1);
 	enable(C_SEND, free_ && ed);
@@ -1516,6 +1518,7 @@ static void command(short cmd)
 		break;
 	}
 	case C_SAVEATT: cmd_save_attachment(); break;
+	case C_SAVEALL: reader_save_all(); break;
 	case C_PRINT: cmd_print(); break;
 	case C_QUIT: do_quit(); break;
 	case C_CLOSE:

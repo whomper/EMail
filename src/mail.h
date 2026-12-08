@@ -15,6 +15,8 @@ extern char mail_err[200];
 extern int mail_unreachable;
 /* the UI shows progress here (may be NULL) */
 extern void (*mail_status)(const char *msg);
+extern void (*mail_bytes)(long done, long total);
+void mail_size_text(long n, char *out, int size);	/* "12 KB", "3.4 MB" (D35) */
 
 int  mail_connect(ACCOUNT *a);			/* IMAP: log in or reuse */
 void mail_disconnect(ACCOUNT *a);

@@ -37,6 +37,7 @@ short main_h = -1;
 WINSET wins;				/* EMail's windows, the main and the editor (3.2) */
 short main_iconified;			/* shown as EMail's icon (WM_ICONIFY) */
 static GRECT mwork;			/* the main window's work area */
+void (*win_overlay)(short h, GRECT *clip);	/* drawn over a window's redraw (savejob.c) */
 static WIN *focus = &w_list;
 static char main_info[120];
 static short sbw;			/* a pane's bar: the AES's slider column (pb_width) */
@@ -447,6 +448,8 @@ static void main_redraw(GRECT *area)
 		if (intersect(&a, &c)) {
 			clip_on(&c);
 			draw_main(&c);
+			if (win_overlay)
+				win_overlay(main_h, &c);
 		}
 		wind_get(main_h, WF_NEXTXYWH, &r.x, &r.y, &r.w, &r.h);
 	}
@@ -525,6 +528,8 @@ void win_redraw(WIN *w, GRECT *area)
 		if (intersect(&a, &c)) {
 			clip_on(&c);
 			w->draw(w, &c);
+			if (win_overlay)
+				win_overlay(w->h, &c);
 		}
 		wind_get(w->h, WF_NEXTXYWH, &r.x, &r.y, &r.w, &r.h);
 	}
@@ -1464,4 +1469,13 @@ void win_message(short *msg)
 		slider_message(w, msg);
 		break;
 	}
+}
+
+/* the main window's work area, 1 while it is shown (savejob.c's strip) */
+int win_main_work(GRECT *r)
+{
+	if (main_h <= 0 || main_iconified)
+		return 0;
+	*r = mwork;
+	return 1;
 }

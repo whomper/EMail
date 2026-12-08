@@ -119,6 +119,7 @@ tests/hatari/emailchk_test.py /tmp/mail-chk        # EMAILCHK.ACC: new mail told
                                                    # (Falcon; also ST-1 or TT, never ST or Falcon-4: no accessory
                                                    # is tested on the 4 MB machines, decided 4 Nov 2026)
 tests/hatari/big_test.py /tmp/mail-big            # a large message on a 1 MB ST: without its attachment, then saved from the server
+tests/hatari/saveall_test.py /tmp/mail-sa          # Save all attachments: the folder dialog, a name taken, the progress strip, Esc
 tests/hatari/print_test.py /tmp/mail-print        # ^P under NVDI to its metafile driver, read back (PRINT_WDIALOG=1, PRINT_NOGDOS=1)
 tests/hatari/firebee_test.py /tmp/mail-fb          # each package on the other's machine: the standard EMAIL.PRG and EMAILCHK.ACC
                                                    # on the FireBee stand-in, the FireBee's on a Falcon, an ST and an ST-1: the alert

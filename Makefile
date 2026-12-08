@@ -70,7 +70,7 @@ PATARI  := $(patsubst plat_tos,plat_tos pad_plat,$(patsubst tls_ovl,tls_ovl pad_
 PUI     := $(patsubst main,main pad_main,$(UI))
 PADS    := $(foreach p,nf conn store ovl plat tlsovl main,-Wl,-u,pad_$(p)) -Wl,-u,pad_store_ro -Wl,-u,pad_tlsovl_ro
 OBJS0   := $(OBJDIR)/crt0.o $(OBJDIR)/sting_s.o $(OBJDIR)/nf.o $(OBJDIR)/pad_nf.o $(OBJDIR)/crash_s.o \
-           $(addprefix $(OBJDIR)/,$(addsuffix .o,$(PCORE) ovl pad_ovl $(PATARI) $(PUI) cpucheck bell_snd gem_emu))
+           $(addprefix $(OBJDIR)/,$(addsuffix .o,$(PCORE) ovl pad_ovl $(PATARI) $(PUI) cpucheck bell_snd gem_emu savejob progbar))
 # 2.21's pads (the syncs of 17 Nov 2026 moved nearly every function): after
 # each object, code, read-only data, data and BSS in bytes, so everything
 # outside the files the syncs changed is at 2.20's places modulo 256, as
@@ -92,6 +92,9 @@ PADS    += $(foreach k,$(KEEP),$(foreach s,keep_$(call kp_obj,$(k)) $(if $(filte
            $(if $(filter-out 0,$(call kp_size,$(k),4)),keep_$(call kp_obj,$(k))_data) $(if $(filter-out 0,$(call kp_size,$(k),5)),keep_$(call kp_obj,$(k))_bss),-Wl,-u,$(s)))
 HDRS    := $(wildcard src/*.h atari/*.h atari/include/*.h ui/*.h \
            common/src/*.h common/atari/*.h common/atari/include/*.h common/ui/*.h common/dsp/*.h)
+
+# Save all attachments' folder dialog (decided 8 Dec 2026): filepick_folder
+$(OBJDIR)/filepick.o: CFLAGS += -DFP_FOLDERS
 
 # what goes onto the Atari: binary/ (built, never committed)
 all: binary/email.prg binary/emailchk.acc binary/tls.ovl binary/tls060.ovl binary/roots.dat \

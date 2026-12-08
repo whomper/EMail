@@ -98,6 +98,8 @@ void win_ensure_visible(WIN *w, long line);
 long win_rows(WIN *w);				/* whole lines that fit */
 void win_message(short *msg);			/* WM_* handling */
 WIN *win_topmost(void);
+extern void (*win_overlay)(short h, GRECT *clip);	/* drawn over a window's redraw */
+int win_main_work(GRECT *r);		/* the main window's work area: 1 if shown */
 int win_icon_on_top(void);		/* the top window is iconified */
 int  win_mouse(short mx, short my, short button, short clicks, short kstate);
 void win_hover(short mx, short my);
@@ -231,6 +233,7 @@ extern char *cur_raw;
 extern long cur_rawlen;
 extern unsigned long cur_uid;
 void reader_save_attachment(short i);
+void reader_save_all(void);		/* every attachment into one folder */
 void reader_to_ecal(short i);		/* an invitation to ECal (INVITE.ICS, VA_START) */
 void open_link(const char *url);	/* a link in a message: mailto: here, the web to a browser */
 void open_in_epdf(const char *path);	/* a PDF document to EPDF, started if need be (main.c) */
@@ -275,7 +278,7 @@ enum {
 	C_REPLY, C_REPLYALL, C_FORWARD, C_UNREAD, C_MARKREAD, C_FLAG, C_MOVE, C_DELETE,
 	C_SEND, C_SAVEOUT, C_ATTACH, C_ABOOK,
 	C_FOLDERS, C_FOLDERPANE, C_REFRESH, C_NEWFOLDER, C_RENFOLDER, C_DELFOLDER,
-	C_ACCOUNTS, C_SETTINGS, C_FONT, C_OFFLINE, C_FALCON, C_TRANSLATE, C_LOG, C_PRINT
+	C_ACCOUNTS, C_SETTINGS, C_FONT, C_OFFLINE, C_FALCON, C_TRANSLATE, C_LOG, C_PRINT, C_SAVEALL
 };
 void ui_command(short cmd);
 void cmd_print(void);			/* File > Print... (printmsg.c) */

@@ -22,6 +22,7 @@
 #include "filepick.h"
 #include "people_ask.h"
 #include "tos.h"
+#include "savejob.h"
 
 MSG *cur_msg;
 char *cur_raw;
@@ -1123,30 +1124,32 @@ static void short_name(const char *name, char *out)
 
 /* attachment i into the file path: from the message when it is here,
    from the server, a piece at a time, when it was left there (a large
-   message: decided 21 Nov 2026); 1 if written */
+   message: decided 21 Nov 2026), with the progress strip (savejob.c);
+   1 if written */
 static int part_to_file(short i, const char *path)
 {
-	MIMEPART *p = &cur_msg->parts[i];
-	char *data;
-	long len;
 	int ok;
-	if (p->left) {
-		mail_err[0] = 0;
-		busy(1);
-		ok = cur_folder && mail_part_to_file(cur_folder, cur_uid, p->left, p->enc, p->size, path);
-		busy(0);
-		if (!ok && mail_err[0])
-			alert(1, "[1][%s][ OK ]", mail_err);
-		return ok;
-	}
-	busy(1);
-	data = mime_part_data(cur_raw, p, &len);
-	ok = data && pf_save(path, data, len) >= 0;
-	free(data);
-	busy(0);
-	if (!ok)
-		alert(1, "[1][Can't write|%s][ OK ]", path);
+	sj_begin(cur_msg->parts[i].size, 1);
+	ok = sj_part(i, path, cur_msg->parts[i].name);
+	sj_end();
+	if (sj_stopped)
+		status("Stopped.");
+	else if (!ok)
+		alert(1, "[1][%s][ OK ]", sj_err);
 	return ok;
+}
+
+/* the folder last saved in and the last ones, for the session: Save the
+   attachment as and Save all attachments share them */
+static char save_dir[FP_PATH], save_recent[FP_RECENT][FP_PATH];
+
+static void save_dir_init(void)
+{
+	if (save_dir[0])
+		return;
+	str_copy(save_dir, opt.workdir, sizeof(save_dir) - 2);
+	if (save_dir[0] && save_dir[strlen(save_dir) - 1] != '\\')
+		strcat(save_dir, "\\");
 }
 
 /* Save the attachment as: the family's file dialog (guidelines 5.12, decided
@@ -1155,18 +1158,13 @@ static int part_to_file(short i, const char *path)
    is the attachment's own extension, then All files */
 void reader_save_attachment(short i)
 {
-	static char dir[FP_PATH], recent[FP_RECENT][FP_PATH];
 	static char ext[4], tname[16];
 	static DL_TYPE types[2];
 	static FP_SPEC spec = { "Save the attachment as", "Save", "No folder saved in yet", "EMAIL", types, 1 };
 	char name[FP_NAMEW], full[FP_PATH + FP_NAMEW], *dot;
 	if (!cur_msg || i < 0 || i >= cur_msg->nparts)
 		return;
-	if (!dir[0]) {
-		str_copy(dir, opt.workdir, sizeof(dir) - 2);
-		if (dir[0] && dir[strlen(dir) - 1] != '\\')
-			strcat(dir, "\\");
-	}
+	save_dir_init();
 	short_name(cur_msg->parts[i].name, name);
 	dot = strrchr(name, '.');
 	spec.ntypes = 1;
@@ -1188,13 +1186,85 @@ void reader_save_attachment(short i)
 	/* while it is open, the names asked of EContact still come (people_poll); a timed
 	   mail check waits until it closes, as in EMail's other dialogs: a check is a job
 	   with its own progress and alerts */
-	if (!filepick_save(&spec, dir, recent, name, sizeof(name), full, sizeof(full), people_poll))
+	if (!filepick_save(&spec, save_dir, save_recent, name, sizeof(name), full, sizeof(full), people_poll))
 		return;
-	busy(1);
-	statusf("Saving %s...", name);
-	busy(0);
-	part_to_file(i, full);
-	status("");
+	if (part_to_file(i, full))
+		statusf("Saved %s.", name);
+}
+
+/* Save all attachments (decided 8 Dec 2026): the folder chosen once in the
+   family's folder dialog (5.12, "Choose"), then every attachment under its
+   own name there, one bar for them all (5.9). Two of the same name get a
+   digit; a file already in the folder is asked about, Skip the default as
+   EFTP's (D29). The result on the info line */
+void reader_save_all(void)
+{
+	static FP_SPEC spec = { "Save the attachments in", FP_CHOOSE_OK, "No folder saved in yet", "EMAIL", 0, 0 };
+	char folder[FP_PATH], path[FP_PATH + 16], (*names)[13];
+	short n, i, j, saved = 0, skipped = 0;
+	long total = 0;
+	int failed = 0;
+	if (!cur_msg || cur_msg->nparts < 1)
+		return;
+	n = cur_msg->nparts;
+	save_dir_init();
+	filepick_system = opt.sysfsel;
+	if (!filepick_folder(&spec, save_dir, save_recent, folder, sizeof(folder), people_poll))
+		return;
+	if ((names = malloc((size_t)n * sizeof(*names))) == 0) {
+		alert(1, "[1][Not enough memory.][ OK ]");
+		return;
+	}
+	for (i = 0; i < n; i++)
+		total += cur_msg->parts[i].size > 0 ? cur_msg->parts[i].size : 1;
+	sj_begin(total, n);
+	for (i = 0; i < n; i++) {
+		char *nm = names[i], *dot;
+		short d = 1;
+		short_name(cur_msg->parts[i].name, nm);
+		/* the same name twice in the message: NAME1.EXT, NAME2.EXT... */
+		for (j = 0; j < i; j++)
+			if (!strcmp(names[j], nm)) {
+				char base[9], ext[5];
+				dot = strchr(nm, '.');
+				str_copy(ext, dot ? dot : "", sizeof(ext));
+				str_copy(base, nm, dot && dot - nm < 8 ? (int)(dot - nm) + 1 : 9);
+				base[d < 10 ? 7 : 6] = 0;
+				snprintf(nm, 13, "%s%d%s", base, d++, ext);
+				j = -1;		/* and again against them all */
+			}
+		snprintf(path, sizeof(path), "%s%s", folder, nm);
+		if (pf_exists(path)) {
+			short r;
+			sj_about(nm);		/* the strip names it under the question */
+			r = alert(2, "[2][%s is there already.|Replace it?][Replace|Skip|Stop]", nm);
+			busy(1);		/* the bee again after the alert */
+			if (r == 3) {
+				sj_stopped = 1;
+				break;
+			}
+			if (r == 2) {
+				skipped++;
+				sj_skip(cur_msg->parts[i].size);
+				continue;
+			}
+		}
+		if (!sj_part(i, path, nm)) {
+			failed = !sj_stopped;
+			break;
+		}
+		saved++;
+	}
+	sj_end();
+	free(names);
+	if (failed)
+		alert(1, "[1][%s][ OK ]", sj_err);
+	if (sj_stopped || failed)
+		statusf("%s: %d of %d attachments saved.", failed ? "Not finished" : "Stopped", saved, n);
+	else if (skipped)
+		statusf("Saved %d of %d attachments in %s (%d skipped).", saved, n, folder, skipped);
+	else
+		statusf("Saved %d attachments in %s.", saved, folder);
 }
 
 /* a PDF attachment written as EMail's PDF\NAME.PDF, then given to EPDF
@@ -1396,24 +1466,31 @@ static void rclick(WIN *w, short mx, short my)
 		return;
 	}
 	if (i >= 0 && i < nlines && lines[i].kind == L_ATTACH) {
-		static const char *const lab[] = { "Save attachment...", "Add to ECal" };
-		static const char *const plab[] = { "Open with EPDF", "Save attachment..." };
+		/* Save all attachments last, with two or more (decided 8 Dec 2026) */
+		static const char *const lab[] = { "Add to ECal", "Save attachment...", "Save all attachments..." };
+		static const char *const plab[] = { "Open with EPDF", "Save attachment...", "Save all attachments..." };
 		short a = lines[i].attach, inv = mime_is_calendar(&cur_msg->parts[a]);
-		short r;
+		short r, all = cur_msg->nparts > 1;
 		if (mime_is_pdf(&cur_msg->parts[a])) {	/* a PDF: Open with EPDF first, as its click offers */
-			r = popup_m(mx, my, plab, 2);
+			r = popup_m(mx, my, plab, 2 + all);
 			if (r == 0)
 				reader_to_epdf(a);
 			else if (r == 1)
 				reader_save_attachment(a);
+			else if (r == 2)
+				reader_save_all();
 			return;
 		}
 		/* an invitation: Add to ECal first, beside Save */
-		r = popup_m(mx, my, inv ? lab + 1 : lab, inv ? 2 : 1);
-		if (inv && r == 0)
+		r = popup_m(mx, my, inv ? lab : lab + 1, (inv ? 2 : 1) + all);
+		if (r >= 0 && !inv)
+			r++;
+		if (r == 0)
 			reader_to_ecal(a);
-		else if (r == (inv ? 1 : 0))
+		else if (r == 1)
 			reader_save_attachment(a);
+		else if (r == 2)
+			reader_save_all();
 		return;
 	}
 	message_menu(mx, my, 0);

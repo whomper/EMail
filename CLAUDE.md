@@ -57,8 +57,11 @@ These come from AERA-Atari's repo template and are the same in every app's CLAUD
   2. EMail's rigs on **the core six** of AERA-Atari's `standards/TEST-MATRIX.md` ("The regression gate's six",
      decided 30 Nov 2026, cf6a516), on real TOS images and NVDI (`~/.aera`; EmuTOS is no evidence for a release),
      each named in the report with `describe()`: the reference configuration (Falcon-4:256 with NVDI), Falcon-4:16
-     without NVDI, ST:mono with TOS 1.04, TT:ttmed, MiNT + XaAES (one variant, `--machine tt`), and EMail check's
-     first and second boot; one boot with NatFeats off (`natoff_test.py`) folded into one of them. The other rows
+     without NVDI, ST:mono with TOS 1.04, TT:ttmed, MiNT + XaAES on a 32-bit screen (decided 8 Dec 2026, AERA-Atari
+     5ee1613b: `common/tests/aranym/run.py WORK binary/email.prg --copy ... --steps "..."`, ARAnyM's 68040 with
+     EmuTOS 1.4, FreeMiNT 1.17.0, XaAES and fVDI at 800x600x32, `apt install aranym`; EmuTOS is this row's one
+     exception to real TOS; `--depth 16` and `--depth 24` too when a path for more than 8 planes changes; the TT
+     stays in TT:ttmed, `common/tests/xaaes` for EMail's own MiNT rigs), and EMail check's first and second boot; one boot with NatFeats off (`natoff_test.py`) folded into one of them. The other rows
      run only when the change touches what they test, the report naming the trigger; where in doubt, the row runs:
      - the FireBee stand-in (and `make cftest`): the ColdFire build changes;
      - the network paths (plain, the Gateway, Direct; `make itest`, TLS and FALCON): network code, emailgate or
@@ -153,7 +156,7 @@ These come from AERA-Atari's repo template and are the same in every app's CLAUD
   (FreeMiNT with XaAES, a multitasking AES: common's rig in
   `common/tests/xaaes`, `make base` there once); `emailchk_test.py` (on `ST-1`, `TT` or `Falcon`: no accessory
   runs on the 4 MB machines, `ST` and `Falcon-4`; decided 4 Nov 2026) when the
-  accessory or `src/newmail.c` changes; `save_test.py` when saving or the file dialog changes; `resume_test.py` and `link_test.py` when links or the start change. With EContact: `people_test.py` (its stand-in);
+  accessory or `src/newmail.c` changes; `save_test.py` and `saveall_test.py` when saving or the file dialog changes; `resume_test.py` and `link_test.py` when links or the start change. With EContact: `people_test.py` (its stand-in);
   the Help key: `help_test.py` (EHypView's stand-in).
 - `gateway/` is a read-only copy of
   [AERA-Gateway](https://github.com/whomper/AERA-Gateway)'s (emailgate,

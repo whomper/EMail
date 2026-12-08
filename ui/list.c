@@ -1161,6 +1161,10 @@ void message_menu(short mx, short my, int with_open)
 	cmd[n++] = C_REFETCH;
 	lab[n] = "-";
 	cmd[n++] = 0;
+	if (shown && cur_msg->nparts > 1) {
+		lab[n] = "Save all attachments...";
+		cmd[n++] = C_SAVEALL;
+	}
 	lab[n] = "Print...         ^P";
 	cmd[n++] = C_PRINT;
 	lab[n] = "-";

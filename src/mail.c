@@ -21,6 +21,9 @@
 char mail_err[200];
 int mail_unreachable;
 void (*mail_status)(const char *msg);
+/* when set, a download's progress goes here (bytes so far, expected) and
+   not to the info line: Save the attachments' own bar (ui/savejob.c) */
+void (*mail_bytes)(long done, long total);
 
 static void status(const char *fmt, ...)
 {
@@ -86,6 +89,10 @@ static void prog_show(void)
 	char got[24], all[24], left[24];
 	short i;
 	prog.last = pf_ms();
+	if (mail_bytes) {
+		mail_bytes(done, prog.total);
+		return;
+	}
 	if (prog.nitems > 0)
 		pm = prog.items * 1000 / prog.nitems;
 	else if (prog.total > 0)
@@ -1932,4 +1939,10 @@ int mail_folder_delete(ACCOUNT *a, FINFO *fi)
 	job_in();
 	r = folder_delete(a, fi);
 	return job_out(r);
+}
+
+/* a size as the family writes it (D35), for the UI */
+void mail_size_text(long n, char *out, int size)
+{
+	size_kbmb(n, out, size);
 }

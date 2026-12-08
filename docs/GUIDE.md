@@ -375,10 +375,10 @@ folder with thousands of messages opens as quickly as a small one.
 
 | On            | Menu                                                                   |
 |---------------|------------------------------------------------------------------------|
-| a message     | Open, Reply, Reply to all, Forward, Mark as read/unread, Flag, Move to, Download again, Delete |
+| a message     | Open, Reply, Reply to all, Forward, Mark as read/unread, Flag, Move to, Download again, Save all attachments (two or more), Print, Delete |
 | a folder      | Open, Check for new mail, Mark all as read, Download missing messages, New folder, Rename folder, Delete folder |
 | an account    | Check mail, New message, Edit account, Refresh folder list             |
-| an attachment | Save attachment; an invitation: Add to ECal, Save attachment; a PDF: Open with EPDF, Save attachment |
+| an attachment | Save attachment; an invitation: Add to ECal, Save attachment; a PDF: Open with EPDF, Save attachment; with two or more, Save all attachments last |
 | a link        | Open link, Copy link                                                   |
 | the editor    | Send now, Put in Outbox, Attach file, Address book, Cut line, Copy line, Paste |
 
@@ -907,6 +907,20 @@ already there is replaced only after "... is there already. Replace
 it?". **Use the system file selector** (Settings > Mail, off at first)
 opens the AES's own selector in its place, with the name filled in;
 it is kept as SYSFSEL= in EMAIL.INF.
+
+**Save all attachments** (File > Save all attachments..., or in the
+menu of a message or of an attachment, when the message has two or
+more) asks for the folder once, in the same dialog: **Choose** takes
+the folder shown. Every attachment is written there under its own
+name; two of the same name become NAME.EXT and NAME1.EXT. When a file
+of that name is already there EMail asks **Replace**, **Skip** (Return)
+or **Stop**.
+
+While an attachment is saved, a strip along the foot of the window
+says which file, how far (`45%`, `12 KB of 3.4 MB`, `2 min left`) and
+fills its blue line, one line for the whole job. Esc or Undo stops it;
+a file half written is taken away. The info line then says what was
+saved.
 
 **Ring a bell for new mail** (Settings > Mail, on at first): a bell
 rings when a check finds new mail, in EMail and in EMail check. On an
