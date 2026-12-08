@@ -35,6 +35,7 @@
 #include "dialog.h"
 #include "../src/version.h"
 #include "winset.h"
+#include "tos.h"
 extern WINSET wins;
 
 short vdi_h, cw, ch, scr_w, scr_h, desk_x, desk_y, desk_w, desk_h, planes;
@@ -2273,5 +2274,8 @@ int app_main(void)
 	}
 	appl_exit();
 	quit_step("out of the AES");
+	/* the rigs' clean-quit line (the gate's row 5: run.py --expect; the hub,
+	   8 Dec 2026), on the emulator's console only */
+	nf_debug("EMAIL quit: out of the AES\n");
 	return 0;
 }
