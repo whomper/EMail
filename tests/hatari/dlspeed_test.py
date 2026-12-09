@@ -11,7 +11,10 @@ it comes whole). Prints EMAIL.LOG's timing lines and KB/s.
 DL_MODE: direct (TLS on the Atari, the default) or plain (as through the
 Gateway). DL_CIPHER: chacha (the default) or gcm, the one cipher the
 server offers. DL_PRG: a folder with another build's email.prg, tls.ovl
-and tls060.ovl (a release's, to compare).
+and tls060.ovl (a release's, to compare). DL_PROF=FILE: Hatari's CPU
+profile from the click to the message's arrival saved in FILE, by
+function (DL_ELF: the program's ELF, build/mail.elf by default; its
+names put in the program with prgsyms.py).
 
 Hatari carries the network over its serial port (FAKESTNG.PRG), so the
 KB/s here are the program's own costs with the emulator's line, not a
@@ -36,6 +39,8 @@ work, machine, more = rig.cli("Falcon-4:16")
 mode = os.environ.get("DL_MODE", "direct")
 cipher = os.environ.get("DL_CIPHER", "chacha")
 prgdir = os.environ.get("DL_PRG")
+prof = os.environ.get("DL_PROF")
+elf = os.environ.get("DL_ELF") or os.path.join(ROOT, "build", "mail.elf")
 # DL_LOG=0: EMAIL.LOG off (it writes every line at once); the timing lines
 # then come from a build that also says them through NatFeats (hatari.log)
 logon = os.environ.get("DL_LOG", "1") != "0"
@@ -101,6 +106,10 @@ with open(os.path.join(hd, "cacert.pem"), "wb") as f:
     f.write(open(os.path.join(ROOT, "binary", "cacert.pem"), "rb").read() + open(cert, "rb").read())
 subprocess.run([os.path.join(ROOT, "build", "mkroots"), os.path.join(hd, "cacert.pem"),
                 os.path.join(hd, "roots.dat")], check=True)
+if prof:
+    subprocess.run([sys.executable, os.path.join(HERE, "prgsyms.py"), elf, os.path.join(hd, "email.prg"),
+                    os.path.join(hd, "email.sym")], check=True)
+    os.replace(os.path.join(hd, "email.sym"), os.path.join(hd, "email.prg"))
 rig.fakesting(os.path.join(hd, "AUTO"))
 with open(os.path.join(hd, "email.inf"), "w", newline="") as f:
     f.write("[options]\r\nnatfeats=1\r\ntz=0\r\nlog=%d\r\nfalcon=%d\r\n[account]\r\nname=Dana\r\nfullname=Dana Falcon\r\n"
@@ -134,8 +143,16 @@ try:
     ok = wait_log(r"Inbox: .* new headers: ", 600)
     time.sleep(8)
     r.shot("d1-inbox")
+    if prof:
+        r.cmd("hatari-debug", "symbols prg")
+        time.sleep(1)
+        r.cmd("hatari-debug", "profile on")
+        time.sleep(1)
     r.click(330, 108)                    # the newest: the large letter
     ok = wait_log(r"message \d+: ", 900) and ok
+    if prof:
+        r.cmd("hatari-debug", "profile save", os.path.abspath(prof))
+        time.sleep(3)
     time.sleep(3)
     r.shot("d2-read")
     r.ctrl("q")

@@ -184,16 +184,26 @@ static int read_response(IMAP *im)
 		sb_free(&im->resp);	/* the last one was a big message: let it go */
 	sb_reset(&im->resp);
 	for (;;) {
-		long n = conn_getline(im->c, &line), lit;
-		const char *br;
+		/* the first line straight into im->resp, the ones after a
+		   literal through line: a line read once, not copied again
+		   (a header sync: a FETCH line and a literal each message) */
+		int first = !im->resp.len;
+		long n = conn_getline(im->c, first ? &im->resp : &line), lit;
+		const char *br, *l;
 		if (n < 0) {
 			str_copy(im->err, im->c->err, sizeof(im->err));
 			sb_free(&line);
 			return -1;
 		}
-		sb_add(&im->resp, line.s, line.len);
+		if (first) {
+			l = im->resp.s ? im->resp.s : "";
+		} else {
+			long at = im->resp.len;
+			sb_add(&im->resp, line.s, line.len);
+			l = im->resp.s + at;
+		}
 		/* a line ending in {n} (or {n+}) is followed by n bytes */
-		if (n < 3 || line.s[n - 1] != '}' || !(br = strrchr(line.s, '{'))) {
+		if (n < 3 || l[n - 1] != '}' || !(br = strrchr(l, '{'))) {
 			sb_free(&line);
 			if (!im->resp.s)
 				sb_add(&im->resp, "", 0);

@@ -1873,12 +1873,15 @@ void fold_close(FOLDER *f)
 
 void hdr_from_raw(HDR *h, const char *raw, long len)
 {
+	static const char *const names[5] = { "From", "Subject", "To", "Date", "Content-Type" };
+	char *v[5];
 	long hl = mime_header_len(raw, len);
-	char *from = mime_header(raw, hl, "From"), *subj = mime_header(raw, hl, "Subject");
-	char *to = mime_header(raw, hl, "To"), *date = mime_header(raw, hl, "Date");
-	char *ct = mime_header(raw, hl, "Content-Type");
-	char *df = hdr_decode(from ? from : ""), *ds = hdr_decode(subj ? subj : ""),
-	     *dt = hdr_decode(to ? to : "");
+	char *from, *subj, *to, *date, *ct, *df, *ds, *dt;
+	mime_headers(raw, hl, names, v, 5);
+	from = v[0], subj = v[1], to = v[2], date = v[3], ct = v[4];
+	df = hdr_decode(from ? from : "");
+	ds = hdr_decode(subj ? subj : "");
+	dt = hdr_decode(to ? to : "");
 	hdr_set(h, df, ds, dt);
 	h->date = mime_date(date);
 	if (ct && str_istr(ct, "multipart/mixed"))

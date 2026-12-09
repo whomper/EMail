@@ -67,6 +67,10 @@ int mime_is_pdf(const MIMEPART *p);
 
 /* the unfolded value of header `name` in the header block hdr[0..n), malloc'ed, or NULL */
 char *mime_header(const char *hdr, long n, const char *name);
+/* fields names[0..k-1] into out[] in one pass (the first of each, or NULL;
+   free each); k at most MIME_HEADERS_MAX */
+#define MIME_HEADERS_MAX 8
+void mime_headers(const char *hdr, long n, const char *const *names, char **out, int k);
 /* a parameter (charset, boundary, name...) of a structured header value */
 char *mime_param(const char *value, const char *param);
 /* length of the header block (up to and including the blank line) */

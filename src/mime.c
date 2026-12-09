@@ -31,40 +31,69 @@ long mime_header_len(const char *raw, long len)
 	return len;
 }
 
+/* the value of the field whose name ends at hdr + j (its ':'), its folded
+   lines joined, trimmed; a copy */
+static char *field_value(const char *hdr, long n, long j)
+{
+	SBUF b;
+	char *r;
+	sb_init(&b);
+	for (j++;;) {
+		long s = j;
+		while (j < n && hdr[j] != '\n')
+			j++;
+		sb_add(&b, hdr + s, j - s);
+		if (b.len && b.s[b.len - 1] == '\r')
+			b.s[--b.len] = 0;
+		if (j + 1 < n && (hdr[j + 1] == ' ' || hdr[j + 1] == '\t')) {
+			j++;	/* folded line: continue */
+			continue;
+		}
+		break;
+	}
+	r = strdup(str_trim(b.s ? b.s : (char *)""));
+	sb_free(&b);
+	return r;
+}
+
 char *mime_header(const char *hdr, long n, const char *name)
 {
-	long nl = strlen(name), i = 0;
-	while (i < n) {
-		/* at the start of a line */
-		if (i + nl < n && hdr[i + nl] == ':' && !strncasecmp(hdr + i, name, nl)) {
-			SBUF b;
-			long j = i + nl + 1;
-			sb_init(&b);
-			for (;;) {
-				long s = j;
-				while (j < n && hdr[j] != '\n')
-					j++;
-				sb_add(&b, hdr + s, j - s);
-				if (b.len && b.s[b.len - 1] == '\r')
-					b.s[--b.len] = 0;
-				if (j + 1 < n && (hdr[j + 1] == ' ' || hdr[j + 1] == '\t')) {
-					j++;	/* folded line: continue */
-					continue;
+	char *v = 0;
+	mime_headers(hdr, n, &name, &v, 1);
+	return v;
+}
+
+/* several fields in one pass over the header: each line's name looked up
+   among them once (hdr_from_raw's five took five passes, each a look at
+   every byte of a header of 1-3 KB) */
+void mime_headers(const char *hdr, long n, const char *const *names, char **out, int k)
+{
+	long i = 0, nl[MIME_HEADERS_MAX];
+	int m, left = 0;
+	if (k > MIME_HEADERS_MAX)
+		k = MIME_HEADERS_MAX;
+	for (m = 0; m < k; m++) {
+		out[m] = 0;
+		nl[m] = (long)strlen(names[m]);
+		left++;
+	}
+	while (i < n && left) {
+		/* at the start of a line: its name, up to the ':' */
+		long e = i;
+		while (e < n && hdr[e] != ':' && hdr[e] != '\n')
+			e++;
+		if (e < n && hdr[e] == ':')
+			for (m = 0; m < k; m++)
+				if (!out[m] && nl[m] == e - i && !strncasecmp(hdr + i, names[m], nl[m])) {
+					out[m] = field_value(hdr, n, e);
+					left--;
+					break;
 				}
-				break;
-			}
-			{
-				char *t = str_trim(b.s ? b.s : (char *)"");
-				char *r = strdup(t);
-				sb_free(&b);
-				return r;
-			}
-		}
+		i = e;
 		while (i < n && hdr[i] != '\n')
 			i++;
 		i++;
 	}
-	return 0;
 }
 
 /* one parameter's value at s (after its '='): quoted or a token, into b;
@@ -922,14 +951,15 @@ static void walk_multipart(WALK *w, long start, long end, const char *boundary, 
 static void walk(WALK *w, long start, long end, int depth, int in_alt)
 {
 	const char *r = w->raw + start;
+	static const char *const names[3] = { "Content-Type", "Content-Transfer-Encoding", "Content-Disposition" };
 	long n = end - start, hl = mime_header_len(r, n);
-	char *ct = mime_header(r, hl, "Content-Type");
-	char *cte = mime_header(r, hl, "Content-Transfer-Encoding");
-	char *cd = mime_header(r, hl, "Content-Disposition");
+	char *v[3], *ct, *cte, *cd;
 	char type[64] = "text/plain";
 	short enc = ENC_7BIT;
 	int attach;
 	(void)in_alt;
+	mime_headers(r, hl, names, v, 3);
+	ct = v[0], cte = v[1], cd = v[2];
 
 	if (ct) {
 		long k = strcspn(ct, "; \t\r\n");

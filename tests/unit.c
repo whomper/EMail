@@ -185,6 +185,30 @@ static void t_mime(void)
 			free(v);
 		}
 	}
+	{
+		/* mime_headers: several fields in one pass, as mime_header one by one */
+		static const char *const names[5] = { "From", "Subject", "To", "Date", "Content-Type" };
+		const char *h = "Received: from x\r\n\tby y\r\nfrom: A <a@x>\r\nX-From: no\r\nSubjectx: no\r\n"
+				"Subject: one\r\n two\r\nTo:b@x\r\nSubject: second\r\n"
+				"Content-Type: multipart/mixed;\r\n\tboundary=\"q\"\r\n\r\nTo: body\r\n";
+		long hl = mime_header_len(h, (long)strlen(h));
+		char *v[5];
+		int k;
+		mime_headers(h, hl, names, v, 5);
+		CHECK(v[0] && !strcmp(v[0], "A <a@x>"), "mime_headers From: [%s]", v[0] ? v[0] : "(none)");
+		CHECK(v[1] && !strcmp(v[1], "one two"), "mime_headers Subject, folded, the first: [%s]", v[1] ? v[1] : "(none)");
+		CHECK(v[2] && !strcmp(v[2], "b@x"), "mime_headers To: [%s]", v[2] ? v[2] : "(none)");
+		CHECK(!v[3], "mime_headers: no Date");
+		CHECK(v[4] && !strcmp(v[4], "multipart/mixed;\tboundary=\"q\""), "mime_headers Content-Type: [%s]",
+		      v[4] ? v[4] : "(none)");
+		for (k = 0; k < 5; k++) {
+			char *one = mime_header(h, hl, names[k]);
+			CHECK(one ? v[k] && !strcmp(one, v[k]) : !v[k], "mime_headers and mime_header agree on %s", names[k]);
+			free(one);
+			free(v[k]);
+		}
+		CHECK(!mime_header(h, hl, "X"), "mime_header: no X");
+	}
 	CHECK(mime_date("Thu, 08 Oct 2026 18:30:00 +0300") == 1791473400UL,
 	      "date %lu", mime_date("Thu, 08 Oct 2026 18:30:00 +0300"));
 	mime_free(m);
