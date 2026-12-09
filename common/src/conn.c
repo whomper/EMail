@@ -721,13 +721,21 @@ static void conn_idle(void)
 {
 	if (pf_idle)
 		pf_idle();
+	conn_flowing = 0;	/* an app's pf_idle that doesn't look at it */
 	idle_at = pf_ms();
+}
+
+void conn_rest(void)
+{
+	conn_idle();
 }
 
 static void conn_turn(void)
 {
-	if (pf_idle && pf_ms() - idle_at >= CONN_SLICE_MS)
+	if (pf_idle && pf_ms() - idle_at >= CONN_SLICE_MS) {
+		conn_flowing = 1;	/* data here: a turn, not a wait */
 		conn_idle();
+	}
 }
 
 /* make sure there is buffered data; 0 on timeout or close */
@@ -901,3 +909,7 @@ long conn_waiting(CONN *c)
 		n += w;
 	return n;
 }
+
+/* conn.h; last in the file, as everything added here (the apps link
+   with --gc-sections) */
+int conn_flowing;

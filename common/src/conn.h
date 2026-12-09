@@ -72,6 +72,15 @@ void conn_log_flush(void);	/* write out what is still buffered, and close the fi
 /* the event wait's: the log's file closed once a line has waited a second
    (gem.c calls it before each event call, where conn.c is linked) */
 void conn_log_idle(void);
+/* a turn for the rest of the machine now (pf_idle), whatever the slice: http.c's between an answer's head and
+   its body */
+void conn_rest(void);
+/* 1: the turn pf_idle is about to take is between pieces of data that
+   keep coming (conn.c's turns after a read that brought bytes or with
+   lines still buffered, TLS.OVL's while it decrypts a record), not a wait
+   for them: the program's pf_idle (busy_idle) waits 0 ms for its events
+   then, and sets it back to 0 */
+extern int conn_flowing;
 /* 1: a job begins, its milestones are written with the buffer (when it
    is full, at an error, or at conn_log_hold(0), which writes it out) */
 void conn_log_hold(int on);
