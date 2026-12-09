@@ -397,11 +397,17 @@ static int ljob_on;		/* the Gateway is installing or removing: followed on the s
 static TR_LANGS installed;	/* the Gateway's languages, for Translate into's pop-up */
 static int installed_known;	/* asked this run, and nothing changed since */
 
+/* its own object, not in the merged strings that sit before every
+   other object's read-only data */
+static const char nomem[] = "[1][Not enough memory for|the languages.][ OK ]";
+
 void xlate_languages(void)
 {
-	static langs l;		/* 4 KB: not on the stack */
+	/* 4 KB, taken only while the dialog is up (not on the stack, and
+	   not kept from the start: a 1 MB ST's 300 KB, 9 Dec 2026) */
+	langs *l;
 	const char *host = gateway();
-	int r;
+	int r, job, add_mb;
 	if (!host[0]) {
 		alert(1, "[1][There is no account yet: the|translation service is on the|Gateway the accounts use.][ OK ]");
 		return;
@@ -410,23 +416,30 @@ void xlate_languages(void)
 		alert(1, "[1][The Gateway is still installing|languages: the status line|says how far.][ OK ]");
 		return;
 	}
-	memset(&l, 0, sizeof(l));
-	l.host = host;
-	l.port = TR_PORT;
-	l.wait = busy;
-	conn_stop = 0;
-	r = langs_run(&l);
-	conn_stop = 0;
-	if (r != 1)
+	l = calloc(1, sizeof(*l));
+	if (!l) {
+		alert(1, nomem);
 		return;
-	/* what the Gateway has (its installed flags; the ticks are only
-	   wanted), and still has while a job runs: Translate into's list
-	   until the job is done, then asked again */
-	installed = l.list;
-	installed_known = 1;
-	if (!l.job)
+	}
+	l->host = host;
+	l->port = TR_PORT;
+	l->wait = busy;
+	conn_stop = 0;
+	r = langs_run(l);
+	conn_stop = 0;
+	if (r == 1) {
+		/* what the Gateway has (its installed flags; the ticks are only
+		   wanted), and still has while a job runs: Translate into's list
+		   until the job is done, then asked again */
+		installed = l->list;
+		installed_known = 1;
+	}
+	job = l->job;
+	add_mb = l->add_mb;
+	free(l);
+	if (r != 1 || !job)
 		return;
-	langs_job_begin(&ljob, host, TR_PORT, l.job, l.add_mb, pf_ms());
+	langs_job_begin(&ljob, host, TR_PORT, job, add_mb, pf_ms());
 	ljob_on = 1;
 	status(ljob.text);
 }
