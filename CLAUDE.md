@@ -197,7 +197,7 @@ These come from AERA-Atari's repo template and are the same in every app's CLAUD
 
 EMail is in maintenance mode while EWeb, EPDF and EPlay go to 1.0 (AERA-Atari, ATARI-APP-GUIDELINES.md,
 section 8; AERA-Atari 8ddb463). Until the owner ends it:
-- Done in 2.42 (9 Dec 2026, decided 9 Dec 2026: "release as soon as you can", maintenance lifted for it): common
+- Done in 2.42 (9 Dec 2026, decided 9 Dec 2026, maintenance lifted for it): common
   at 4b72d94a (TLS.OVL 1.25 and conn_flowing: the event turn waits no 5 ms while data flows; the CRC loop);
   `mime_headers` (one pass over a header for several fields) and IMAP responses read straight into place.
   Header syncs about a fifth faster on a stock Falcon (Direct 5.15 to 4.20 s for 100), a message about an
