@@ -69,7 +69,7 @@ common/   code shared with the other AERA programs, from AERA-Atari: the TOS run
           drop), BearSSL, the DSP RSA program, Mozilla's root certificates, build tools,
           FAKESTNG.PRG for the Hatari tests (tools/fakesting).
           Change it in AERA-Atari, then run tools/sync-common.sh
-gateway/  the Raspberry Pi gateways (emailgate.py is EMail's) and aera-gateway, their installer:
+gateway/  the AERA Gateway's services (emailgate.py is EMail's) and aera-gateway, their installer:
           a copy of AERA-Gateway's; change it there, then run tools/sync-gateway.sh
 tests/    unit, fuzz and integration tests, the Hatari rigs (tests/hatari)
 tools/    add_to_emuicon.py (the icon in EmuTOS's desktop), mkhelp.py (the help file), sync-common.sh, sync-gateway.sh, bump.py,

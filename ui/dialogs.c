@@ -621,7 +621,7 @@ int dlg_account(ACCOUNT *a)
 	str_copy(host, opt.falcon ? a->dhost : a->host, sizeof(host));
 	snprintf(port, sizeof(port), "%u", opt.falcon ? acct_port(a, 0) : a->port);
 	/* each mode has its own login: a Direct connection's goes to the provider,
-	   the gateway's to the Pi (which may want something else) */
+	   the gateway's to the AERA Gateway (which may want something else) */
 	acct_fill_logins(a);
 	str_copy(user, opt.falcon ? a->duser : a->user, sizeof(user));
 	str_copy(pass, opt.falcon ? a->dpass : a->pass, sizeof(pass));

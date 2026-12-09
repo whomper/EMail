@@ -10,7 +10,7 @@ delivers each message into the Dovecot Maildir of a local test user
     smtp_server.py PORT DIR USER PASSWORD [CERT KEY [starttls]]
 
 With CERT and KEY it speaks SMTP over TLS from the first byte (port 465
-style), to test the Raspberry Pi gateway; with "starttls" as well it
+style), to test the AERA Gateway; with "starttls" as well it
 starts plain and offers STARTTLS (port 587 style), for Falcon mode.
 """
 import base64, os, socketserver, ssl, sys, time

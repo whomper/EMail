@@ -1638,7 +1638,7 @@ static void command(short cmd)
 /* ---------------- Direct connection (FALCON= in EMAIL.INF) ----------------
  * On: EMail talks TLS to the providers itself, with TLS.OVL (BearSSL on a
  * 68020 or better, RSA signatures on a Falcon's DSP; the AERA guidelines,
- * 7.4). Off: plain, through the Raspberry Pi gateway. Each account keeps
+ * 7.4). Off: plain, through the AERA Gateway. Each account keeps
  * both sets of servers. */
 short dlg_falcon;
 

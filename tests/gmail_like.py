@@ -5,7 +5,7 @@
 
 Gmail lets programs like EMail in only with an app password; the normal
 Google password is refused. EMail knows Google's servers by what they say
-(through the gateway too, where the server's name is the Pi's) and then
+(through the gateway too, where the server's name is the Gateway's) and then
 says that Gmail takes an app password. This answers as Gmail's servers do,
 plain, on three ports, and refuses every login:
 

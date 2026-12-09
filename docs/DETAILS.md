@@ -9,7 +9,7 @@ connection is. The guide (the Help key in EMail) describes how to use it all.
 ## Highlights, in full
 
 - **IMAP and POP3 in, SMTP out,** with an Outbox for sending later and copies in Sent.
-- **Secure, two ways:** the Gateway (a Raspberry Pi) for any Atari, or a **Direct connection**, with TLS 1.2 on the
+- **Secure, two ways:** the AERA Gateway for any Atari, or a **Direct connection**, with TLS 1.2 on the
   Atari itself and RSA on the Falcon's DSP.
 - **Hebrew throughout:** UTF-8, ISO-8859-8 and windows-1255 mail, right-to-left layout, the Israeli
   keyboard on F10, Hebrew in vector fonts through NVDI.
@@ -38,33 +38,20 @@ connection is. The guide (the Help key in EMail) describes how to use it all.
 
 ## Setting up the Gateway, step by step
 
-2. Set up the gateway on a Raspberry Pi from [AERA-Gateway](https://github.com/whomper/AERA-Gateway),
-   which brings it to its latest release, with your provider's servers and your Atari's address. On a
-   fresh Pi, one line sets up every AERA gateway (the other AERA programs' too):
+2. Set up the [AERA Gateway](https://github.com/whomper/AERA-Gateway) as its page says, with its mail
+   service, your provider's servers and your Atari's address:
 
    ```
-   sudo apt install -y git && git clone https://github.com/whomper/AERA-Gateway ~/AERA-Gateway &&
-     ~/AERA-Gateway/update-pi.sh --allow ATARI_IP --mail IMAP_SERVER SMTP_SERVER[:587] [POP3_SERVER]
-   ```
-
-   Or step by step, the mail gateway alone:
-
-   ```
-   sudo apt install -y git                  (Raspberry Pi OS Lite only)
-   git clone https://github.com/whomper/AERA-Gateway
-   cd AERA-Gateway
-   ./update-pi.sh
-   sudo gateway/aera-gateway install mail IMAP_SERVER SMTP_SERVER[:587] [POP3_SERVER] --allow ATARI_IP
+   sudo aera-gateway install mail IMAP_SERVER SMTP_SERVER[:587] [POP3_SERVER] --allow ATARI_IP
    ```
 
    For example `install mail imap.gmail.com smtp.gmail.com pop.gmail.com --allow 192.168.1.20`; iCloud is
-   `imap.mail.me.com smtp.mail.me.com:587` (AERA-Gateway's README has the others). `--allow` lets only
-   your Atari in; without it, any computer on your home network may use the gateway.
-   After `update-pi.sh` has run once, `sudo aera-gateway` works too, from any folder.
-   To update: `cd ~/AERA-Gateway && ./update-pi.sh`. To check: `gateway/aera-gateway status`.
+   `imap.mail.me.com smtp.mail.me.com:587` (the Gateway's page has the others). `--allow` lets only
+   your Atari in; without it, any computer on your home network may use the Gateway.
+   To check it: `aera-gateway status`. Updating it: the Gateway's page.
 
-Once it runs, fill in your account in **Options > Accounts**: the Gateway's IP address (`PI_IP`;
-`aera-gateway` prints it) as the server, port 143 for IMAP (110 for POP3) and 587 for SMTP. For Gmail,
+Once it runs, fill in your account in **Options > Accounts**: the Gateway's IP address
+(`aera-gateway` prints it) as the server, port 143 for IMAP (110 for POP3) and 587 for SMTP. For Gmail,
 iCloud, Yahoo and Fastmail the password is an app password: the guide's
 [App passwords](GUIDE.md#app-passwords-gmail-icloud-yahoo-fastmail).
 
@@ -88,7 +75,7 @@ On a Falcon or TT with 4 MB you can skip the Gateway: copy `TLS.OVL`, `CACERT.PE
 ## Updating
 
 **Updating:** copy the new release's files over the old ones. `EMAIL.INF`, `EMAIL.KEY` and your mail stay
-as they are. Coming from 1.55 or before on an ST, delete `EMAILST.PRG`: `EMAIL.PRG` is for every Atari now. On the Gateway, `./update-pi.sh` in `AERA-Gateway` updates it.
+as they are. Coming from 1.55 or before on an ST, delete `EMAILST.PRG`: `EMAIL.PRG` is for every Atari now. The AERA Gateway updates as its page says.
 
 ## What it needs, in full
 
@@ -147,12 +134,12 @@ Mail providers want encrypted connections. EMail reaches them one of two ways, s
 **Options > Direct connection**:
 
 ```
-ST, STE:     Atari (EMAIL.PRG) --plain, home LAN--> Raspberry Pi (emailgate.py) --TLS--> provider
+ST, STE:     Atari (EMAIL.PRG) --plain, home LAN--> AERA Gateway (emailgate.py) --TLS--> provider
 Falcon, TT:  Atari (EMAIL.PRG + TLS.OVL: TLS 1.2, RSA on the DSP) ---------------TLS--> provider
              (a Direct connection; or through the Gateway, as an ST)
 ```
 
-- **Off** (the default), on any Atari: the Gateway, a Raspberry Pi on your network, does the encryption.
+- **Off** (the default), on any Atari: the AERA Gateway on your network does the encryption.
   `gateway/emailgate.py` is standard Python, set up as a service by `gateway/aera-gateway`. A server that
   accepts plain connections can be used directly.
 - **On**, a Direct connection, on a Falcon or TT with 4 MB or more (TT RAM helps): EMail does TLS 1.2

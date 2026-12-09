@@ -1,6 +1,6 @@
 # TLS on the Falcon: measurements
 
-Can the Falcon do TLS itself, without the Raspberry Pi? These two programs
+Can the Falcon do TLS itself, without the AERA Gateway? These two programs
 time the expensive parts of a TLS handshake on the machine itself.
 
 - `TLSB030.PRG`: BearSSL 0.6 compiled for the 68030 times X25519, P-256,
