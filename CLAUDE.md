@@ -197,6 +197,15 @@ These come from AERA-Atari's repo template and are the same in every app's CLAUD
 
 EMail is in maintenance mode while EWeb, EPDF and EPlay go to 1.0 (AERA-Atari, ATARI-APP-GUIDELINES.md,
 section 8; AERA-Atari 8ddb463). Until the owner ends it:
+- Done in 2.42 (9 Dec 2026, decided 9 Dec 2026: "release as soon as you can", maintenance lifted for it): common
+  at 4b72d94a (TLS.OVL 1.25 and conn_flowing: the event turn waits no 5 ms while data flows; the CRC loop);
+  `mime_headers` (one pass over a header for several fields) and IMAP responses read straight into place.
+  Header syncs about a fifth faster on a stock Falcon (Direct 5.15 to 4.20 s for 100), a message about an
+  eighth faster on an ST (35.1 to 30.6 s for 411 KB), `dlspeed_test.py` with DL_PROF for the profiles.
+  Saved attachments keep their names (a user's fault, its rig case). The gate found the 1 MB ST at 299 KB
+  free, under the start's 300: the languages dialog's 4 KB is taken only while it is open, the KEEP pad
+  refitted (xlate 114:184:0:198, its alert text outside the merged strings). Left out: nothing more in
+  EMail's own code worth changing for speed; the progress line stays at 250 ms. Maintenance is back.
 - Done in 2.41 (8 Dec 2026, maintenance lifted for it): Save all attachments, in the File menu and the
   message's context menu, with EWeb's blue progress line in a strip at the window's foot while saving
   (`ui/savejob.c`, common's progbar.c; the bytes of attachments left on the server, Esc or Undo stops it); a
