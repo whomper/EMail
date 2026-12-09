@@ -67,80 +67,144 @@ char *mime_header(const char *hdr, long n, const char *name)
 	return 0;
 }
 
+/* one parameter's value at s (after its '='): quoted or a token, into b;
+   the end of it */
+static const char *param_value(const char *s, SBUF *b)
+{
+	while (*s == ' ' || *s == '\t')
+		s++;
+	if (*s == '"') {
+		for (s++; *s && *s != '"'; s++) {
+			if (*s == '\\' && s[1])
+				s++;
+			sb_addc(b, *s);
+		}
+		return *s ? s + 1 : s;
+	}
+	while (*s && *s != ';' && *s != ' ' && *s != '\t' && *s != '\r' && *s != '\n')
+		sb_addc(b, *s++);
+	return s;
+}
+
+/* RFC 2231's percent-encoding taken off, in place; the new length */
+static long pct_decode(char *s, long n)
+{
+	long i, o = 0;
+	for (i = 0; i < n; i++) {
+		if (s[i] == '%' && i + 2 < n && isxdigit((u8)s[i + 1]) && isxdigit((u8)s[i + 2])) {
+			char h[3] = { s[i + 1], s[i + 2], 0 };
+			s[o++] = (char)strtoul(h, 0, 16);
+			i += 2;
+		} else {
+			s[o++] = s[i];
+		}
+	}
+	return o;
+}
+
+#define PARAM_PIECES 32
+
+/* A parameter's value: name="x" or name=x, or RFC 2231's forms, an
+   encoded name*=utf-8''%D7%A9... and a long one in pieces, name*0=...;
+   name*1*=... (Apple Mail and Outlook send both), joined and turned into
+   the Atari's characters */
 char *mime_param(const char *value, const char *param)
 {
 	const char *p = value;
 	long pl = strlen(param);
+	char *piece[PARAM_PIECES];
+	char cs[32] = "us-ascii";
+	short enc[PARAM_PIECES], pieces = 0, any = 0, i;
+	char *plain = 0;
 	if (!value)
 		return 0;
+	memset(piece, 0, sizeof(piece));
 	while ((p = strchr(p, ';'))) {
-		const char *s, *e;
-		int star = 0;
+		const char *s;
+		int star = 0, num = -1;
+		SBUF b;
 		p++;
 		while (*p == ' ' || *p == '\t' || *p == '\r' || *p == '\n')
 			p++;
 		if (strncasecmp(p, param, pl))
 			continue;
 		s = p + pl;
-		if (*s == '*') {	/* RFC 2231: name*=utf-8''%D7%A9... (or name*0=) */
-			star = 1;
+		if (*s == '*') {	/* name*=, name*N=, name*N*= */
 			s++;
-			if (*s == '0') {
+			if (isdigit((u8)*s)) {
+				num = 0;
+				while (isdigit((u8)*s))
+					num = num * 10 + (*s++ - '0');
+			}
+			if (*s == '*') {
+				star = 1;
 				s++;
-				if (*s == '*')
-					s++;
-				else
-					star = 0;
+			} else if (num < 0) {
+				star = 1;	/* name*= */
 			}
 		}
 		while (*s == ' ')
 			s++;
 		if (*s != '=')
 			continue;
-		s++;
-		while (*s == ' ')
-			s++;
-		if (*s == '"') {
-			SBUF b;
-			sb_init(&b);
-			for (s++; *s && *s != '"'; s++) {
-				if (*s == '\\' && s[1])
-					s++;
-				sb_addc(&b, *s);
-			}
-			return sb_steal(&b);
+		sb_init(&b);
+		p = param_value(s + 1, &b);
+		if (!b.s)
+			sb_add(&b, "", 0);
+		if (num < 0 && !star) {		/* the plain one: kept for when there is nothing else */
+			if (!plain)
+				plain = sb_steal(&b);
+			else
+				sb_free(&b);
+			continue;
 		}
-		e = s;
-		while (*e && *e != ';' && *e != ' ' && *e != '\t' && *e != '\r' && *e != '\n')
-			e++;
-		if (star) {
-			/* charset'lang'percent-encoded */
-			const char *q1 = memchr(s, '\'', e - s), *q2;
-			char cs[32] = "us-ascii", *raw, *out;
-			long rl = 0;
-			if (q1 && (q2 = memchr(q1 + 1, '\'', e - q1 - 1))) {
-				str_copy(cs, s, (q1 - s + 1) < 32 ? (q1 - s + 1) : 32);
-				s = q2 + 1;
-			}
-			raw = malloc(e - s + 1);
-			if (!raw)
-				return 0;
-			while (s < e) {
-				if (*s == '%' && s + 2 < e + 0 + 1 && isxdigit((u8)s[1]) && isxdigit((u8)s[2])) {
-					char h[3] = { s[1], s[2], 0 };
-					raw[rl++] = (char)strtoul(h, 0, 16);
-					s += 3;
-				} else {
-					raw[rl++] = *s++;
-				}
-			}
-			out = cs_to_atari(raw, rl, cs_id(cs), 0);
-			free(raw);
-			return out;
+		if (num < 0)
+			num = 0;
+		if (num >= PARAM_PIECES || piece[num]) {
+			sb_free(&b);
+			continue;
 		}
-		return str_ndup(s, e - s);
+		piece[num] = sb_steal(&b);
+		enc[num] = (short)star;
+		any = 1;
+		if (num >= pieces)
+			pieces = num + 1;
 	}
-	return 0;
+	if (!any)
+		return plain;
+	free(plain);
+	{
+		SBUF out;
+		int encoded = 0;
+		sb_init(&out);
+		for (i = 0; i < pieces && piece[i]; i++) {	/* to the first missing piece */
+			char *v = piece[i];
+			long n = strlen(v);
+			if (enc[i]) {
+				encoded = 1;
+				if (i == 0) {	/* charset'language'text */
+					char *q1 = strchr(v, '\''), *q2 = q1 ? strchr(q1 + 1, '\'') : 0;
+					if (q2) {
+						str_copy(cs, v, (q1 - v + 1) < 32 ? (int)(q1 - v + 1) : 32);
+						n -= q2 + 1 - v;
+						v = q2 + 1;
+					}
+				}
+				n = pct_decode(v, n);
+			}
+			sb_add(&out, v, n);
+		}
+		for (i = 0; i < PARAM_PIECES; i++)
+			free(piece[i]);
+		if (!out.s)
+			sb_add(&out, "", 0);
+		if (encoded) {
+			char *r = cs_to_atari(out.s, out.len, cs_id(cs), 0);
+			sb_free(&out);
+			return r;
+		}
+		return sb_steal(&out);
+	}
 }
 
 /* ---------------- dates ---------------- */

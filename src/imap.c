@@ -16,6 +16,7 @@
 #include "charset.h"
 #include "util.h"
 #include "store.h"
+#include "mime.h"
 
 typedef unsigned char u8;
 
@@ -673,10 +674,13 @@ static void bs_params(const char **pp, const char *end, IMAPPART *q, int disp)
 {
 	TOK k, v;
 	char key[24];
+	const char *want = disp ? "filename" : "name";
+	SBUF names;		/* "; name*=..." as a header has them, for mime_param */
+	sb_init(&names);
 	for (;;) {
 		next_tok(pp, end, &k);
 		if (k.type == T_RP || k.type == T_END)
-			return;
+			break;
 		if (k.type == T_LP) {
 			skip_value(pp, end, &k);
 			continue;
@@ -689,11 +693,31 @@ static void bs_params(const char **pp, const char *end, IMAPPART *q, int disp)
 		tok_str(&k, key, sizeof(key));
 		if (!q)
 			continue;
-		if (!strcasecmp(key, disp ? "filename" : "name") && (disp || !q->name[0]))
-			tok_str(&v, q->name, sizeof(q->name));
-		else if (!disp && !strcasecmp(key, "charset"))
+		/* the name plain, or in RFC 2231's forms (name*=utf-8''%D7..., and
+		   name*0, name*1... where the server hasn't joined them): Dovecot
+		   gives them as the message has them */
+		if (!strncasecmp(key, want, strlen(want)) && (!key[strlen(want)] || key[strlen(want)] == '*')) {
+			char val[sizeof(q->name)], *c;
+			tok_str(&v, val, sizeof(val));
+			for (c = val; *c; c++)
+				if (*c == '"' || *c == '\\')
+					*c = '_';
+			sb_adds(&names, "; ");
+			sb_adds(&names, key);
+			sb_adds(&names, "=\"");
+			sb_adds(&names, val);
+			sb_adds(&names, "\"");
+		} else if (!disp && !strcasecmp(key, "charset")) {
 			tok_str(&v, q->charset, sizeof(q->charset));
+		}
 	}
+	if (names.s && q && (disp || !q->name[0])) {
+		char *n = mime_param(names.s, want);
+		if (n && *n)
+			str_copy(q->name, n, sizeof(q->name));
+		free(n);
+	}
+	sb_free(&names);
 }
 
 static void bs_body(const char **pp, const char *end, const char *sec, BSOUT *o, int depth);

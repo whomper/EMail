@@ -797,7 +797,16 @@ big = ("From: Ruth <ruth@test.local>\r\nTo: dana@test.local\r\nSubject: Big draw
        "--alt--\r\n"
        "--outer\r\nContent-Type: application/pdf; name=\"case.pdf\"\r\n"
        "Content-Disposition: attachment; filename=\"case.pdf\"\r\nContent-Transfer-Encoding: base64\r\n\r\n"
-       + b64 + "\r\n--outer--\r\n")
+       + b64 + "\r\n"
+       # names in RFC 2231's forms, as Apple Mail and Outlook send them: they
+       # were lost on the server's side, every file saved as "attachment"
+       "--outer\r\nContent-Type: image/png;\r\n name*=utf-8''%D7%AA.png\r\n"
+       "Content-Disposition: attachment;\r\n filename*=utf-8''%D7%AA.png\r\nContent-Transfer-Encoding: base64\r\n\r\n"
+       "iVBORw0KGgo=\r\n"
+       "--outer\r\nContent-Type: image/jpeg;\r\n name*0=\"Holiday photograph taken on the beach in Tel \";\r\n name*1=\"Aviv.jpg\"\r\n"
+       "Content-Disposition: attachment;\r\n filename*0=\"Holiday photograph taken on the beach in Tel \";\r\n"
+       " filename*1=\"Aviv.jpg\"\r\nContent-Transfer-Encoding: base64\r\n\r\n"
+       "/9j/4AAQ\r\n--outer--\r\n")
 open(os.path.join(d, "91-big.eml"), "w", newline="").write(big)
 open(os.path.join(d, "92-small-b.eml"), "w", newline="").write(small % ("two", 3, "two"))
 PY
@@ -809,6 +818,8 @@ out=$(run show 1 INBOX "$UB")
 expect "large message (IMAP): its text came" "The drawings for the Falcon case" "$out"
 expect "... the note says its attachments are on the server" "its attachments are on the server" "$out"
 expect "... the PDF listed, on the server" "case.pdf (application/pdf, .* bytes, on the server)" "$out"
+expect "... an RFC 2231 Hebrew name kept, on the server" "ת.png (image/png, .* on the server)" "$out"
+expect "... a long name sent in pieces kept, on the server" "Holiday photograph taken on the beach in Tel Aviv.jpg (image/jpeg, .* on the server)" "$out"
 if ls -l "$D"/work/*/cache* 2>/dev/null | awk '{s+=$5} END {exit !(s > 1500000)}'; then
   FAIL=$((FAIL+1)); echo "FAIL large message: the attachment came into the cache"
 else PASS=$((PASS+1)); echo "ok   ... and not into the cache"; fi

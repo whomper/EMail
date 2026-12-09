@@ -165,6 +165,26 @@ static void t_mime(void)
 		p.name = "pdf";
 		CHECK(!mime_is_pdf(&p), "a name that is only \"pdf\" is not");
 	}
+	{
+		/* a parameter's forms (RFC 2231): every one gives the whole name */
+		static const struct { const char *v, *want; } pc[] = {
+			{ "attachment; filename=\"a b.pdf\"", "a b.pdf" },
+			{ "attachment; filename=plain.png", "plain.png" },
+			{ "attachment;\r\n filename*=utf-8''%D7%AA.png", "\xD7.png" },
+			{ "attachment; filename*0=\"Holiday photo \"; filename*1=\"on the beach.jpg\"",
+			  "Holiday photo on the beach.jpg" },
+			{ "attachment; filename*0*=utf-8''%D7%AA%20; filename*1=\"two.png\"", "\xD7 two.png" },
+			{ "attachment; filename*1=\"b.txt\"; filename*0=\"a\"", "ab.txt" },
+			{ "attachment; filename=\"old.doc\"; filename*=utf-8''new.doc", "new.doc" },
+			{ "attachment; size=10", 0 },
+		};
+		int k;
+		for (k = 0; k < (int)(sizeof(pc) / sizeof(pc[0])); k++) {
+			char *v = mime_param(pc[k].v, "filename");
+			CHECK(pc[k].want ? v && !strcmp(v, pc[k].want) : !v, "mime_param [%s]: [%s]", pc[k].v, v ? v : "(none)");
+			free(v);
+		}
+	}
 	CHECK(mime_date("Thu, 08 Oct 2026 18:30:00 +0300") == 1791473400UL,
 	      "date %lu", mime_date("Thu, 08 Oct 2026 18:30:00 +0300"));
 	mime_free(m);
