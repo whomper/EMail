@@ -27,9 +27,20 @@ offline (STARTOFFLINE=1), so no network is needed. The actions, by keys
     Settings opened, closed        (Ctrl+, then Undo: the window uncovered)
     a new message, a letter typed  (Ctrl+N; a sentence typed in the
                                     text, then one more key timed)
+    ... the About box, the window topped, made smaller and larger
+    the corpus, each case shown    (a click in the list, then Shift+Home
+                                    for the last, Up for each above it:
+                                    tests/corpus, docs/CORPUS.md, each
+                                    row named typical or heavy)
 
     speed.py WORK [MACHINE] [nvdi]     (Falcon-4:16 without; ST:mono,
                                         ST:med, ST-1, Falcon-4:16 ...)
+
+Accepted slower (decided 10 Dec 2026, 2.43: the message pane's header
+drawn with the message, 1b59443b): on ST:mono a message chosen with a
+click 245 -> 260 ms and a short message shown (Down) 205 -> 220 ms; on
+Falcon-4:16 the click 95 -> 110 ms, Down 75 -> 85 ms and the next short
+message 90 -> 105 ms.
 
 With ACC=1, EMail check (build/speed/emailchk.acc) is opened from the
 Desk menu instead, on ST-1, TT or Falcon (Falcon:16 without): the
@@ -46,6 +57,8 @@ import time
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.normpath(os.path.join(HERE, "..", ".."))
 sys.path.insert(0, os.path.join(ROOT, "common", "tests", "speed"))
+sys.path.insert(0, os.path.join(ROOT, "tests", "corpus"))
+import mkcorpus as corpus  # noqa: E402
 import speed  # noqa: E402
 
 # SPEED_PRG: another build in the same place (build/trace/email.prg says
@@ -115,6 +128,9 @@ def mirror(dest):
                  "MIME-Version: 1.0\r\nContent-Type: text/plain; charset=UTF-8\r\n"
                  "Content-Transfer-Encoding: 8bit\r\n\r\n").encode() +
                 "".join("%d. %s\r\n\r\n" % (k, heb) for k in range(1, 61)).encode())
+    # the corpus (guidelines 1.7; tests/corpus, docs/CORPUS.md): at the
+    # Inbox's foot, dated August
+    corpus.write(new)
     subprocess.run(["chown", "-R", "nobody:", os.path.join(srv, "home")], check=True)
     subprocess.run(["dovecot", "-c", os.path.join(srv, "dovecot.conf")], check=True)
     try:
@@ -258,6 +274,15 @@ try:
         r.act("the window made smaller (sizer)", speed.WINDOW, lambda: size(sw - 8, sh - 8, sw - 120, sh - 80))
         r.act("the window made larger (sizer): drawn whole", speed.WINDOW,
               lambda: size(sw - 124, sh - 84, sw - 4, sh - 4))
+        # the corpus, from the Inbox's foot up (tests/corpus: each case's
+        # subject, and whether it is typical or heavy)
+        r.click(400, 103 + 2 * row if row == 16 else 51 + 2 * row)   # the list has the keys again
+        time.sleep(3)
+        r.still()
+        for k, (name, subject, kind, _) in enumerate(corpus.CASES):
+            what = "corpus, %s: %s (%s)" % (kind, name[3:-4], "Shift+Home" if k == 0 else "Up")
+            shows(what, (lambda: r.key("shift+Home")) if k == 0 else (lambda: r.key("Up")),
+                  lambda lines, subj, s=subject: subj.startswith(s[:20]) if s.isascii() else not subj.isascii())
     code = r.report()
 finally:
     r.stop()
