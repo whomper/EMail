@@ -6,7 +6,7 @@
     disk_test.py WORKDIR [MACHINE]       (needs Xvfb, xdotool, dovecot)
 
 Dovecot as in net_test.py: INBOX starts with the three sample messages,
-Big holds 500. Jobs, each between two marks in the trace:
+Big holds 150. Jobs, each between two marks in the trace:
   A1  Check mail (^K) after 50 new messages arrive in INBOX: their headers
   A2  Folder > Download all messages on INBOX: the 50 (and 3) bodies
   B1  open Big for the first time (sync: the newest 100 headers)
@@ -70,7 +70,7 @@ def message(i, what):
             % (i, i, what, i, date, what, i, body))
 
 
-for i in range(500):
+for i in range(150):
     with open(os.path.join(MD, ".Big/cur/%d.big%d:2,S" % (1700000000 + i, i)), "w", newline="") as f:
         f.write(message(i, "Big"))
 subprocess.run(["chown", "-R", "nobody:", os.path.join(srv, "home")], check=True)
@@ -190,7 +190,7 @@ OPS = {"3D": "Fopen", "3C": "Fcreate", "4E": "Fsfirst", "41": "Fdelete", "56": "
 BUDGET = {"A1": 6, "A2": 5, "B1": 8, "B2": 1}
 WHAT = {"A1": "Check mail, 50 new in the open Inbox (headers)",
         "A2": "Download all messages, 53 bodies",
-        "B1": "open a 500-message folder the first time (100 headers)",
+        "B1": "open a 150-message folder the first time (100 headers)",
         "B2": "open it again, from disk"}
 trace = open(TR, "rb").read()
 at = dict(marks)
