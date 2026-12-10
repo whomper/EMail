@@ -137,6 +137,16 @@ def since(n):
     return draws, tops, shows
 
 
+def since_heads(n):
+    """the pane headers drawn after line n: (pane, title)"""
+    out = []
+    for line in open(log, errors="replace").read().splitlines()[n:]:
+        m = re.search(r"\bHEAD (folders|list|reader|window) ?(.*)$", line)
+        if m:
+            out.append((m.group(1), m.group(2).strip()))
+    return out
+
+
 def summary(what, draws):
     """per pane: how many times drawn, the rows' height drawn, the ms"""
     out = {}
@@ -214,6 +224,12 @@ try:
     shot("r2-read")
     draws, tops, shows = since(n)
     print("show:", shows, flush=True)
+    # the pane's header shows the subject as the message shows, not only
+    # at the next whole redraw (since 2.37; fixed in 2.43)
+    heads = [h for p, h in since_heads(n) if p == "reader"]
+    print("reader headers drawn:", heads, flush=True)
+    check("the message pane's header shows the subject (%s)" % (heads[-1:] or ["none"])[0],
+          bool(heads) and heads[-1] not in ("Message", ""))
     rd = summary("the long message shown", draws)
     page_ms = max([d[4] for d in draws if d[1] == "reader" and d[0] == "DRAW"] or [0])
     print("METRIC show_ms %d page_ms %d" % (sum(shows[-1][:4]) if shows else -1, page_ms), flush=True)

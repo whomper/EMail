@@ -733,7 +733,12 @@ void reader_show_draw(void)
 #endif
 	status("");
 	win_sliders(rd);
-	win_redraw(rd, 0);
+	/* the pane with its header: the subject set in reader_show_layout
+	   shows now, not at the next whole redraw */
+	if (rd->pane)
+		win_redraw_head(rd);
+	else
+		win_redraw(rd, 0);
 	rd_also();
 	if (opt.translate && !translated)
 		xlate_shown();		/* Options > Translate: the whole message to the Gateway */

@@ -281,6 +281,8 @@ void win_badge_redraw(void)
 		redraw_header(w);
 }
 
+static void trace_head(WIN *w);
+
 static void draw_header(WIN *w)
 {
 	GRECT h;
@@ -310,6 +312,7 @@ static void draw_header(WIN *w)
 		attr_forget();
 	}
 	hline(h.x, h.x + h.w - 1, h.y + h.h - 1);
+	trace_head(w);
 }
 
 static void draw_divider(GRECT *r)
@@ -374,13 +377,27 @@ static void trace_arrowed(short part)
 	snprintf(t, sizeof(t), "ARROWED %d", part);
 	pf_debug(t);
 }
+/* each pane header drawn, with its title: "HEAD reader Lunch on Friday"
+   (redraw_test.py: a message's subject shows when it is shown) */
+static void trace_head(WIN *w)
+{
+	char t[80];
+	snprintf(t, sizeof(t), "HEAD %s %.60s", trace_name(w), w->title);
+	pf_debug(t);
+}
 #else
+static void trace_head(WIN *w)
+{
+	(void)w;
+}
 #define trace(what, w, r) ((void)0)
 #define trace_begin() ((void)0)
 #define trace_end(what, w, r) ((void)0)
 #define trace_top(w) ((void)0)
 #define trace_arrowed(part) ((void)0)
 #endif
+
+static WIN *skip_bar;		/* its bar drawn already (win_redraw_head) */
 
 static void draw_main(GRECT *clip)
 {
@@ -395,8 +412,11 @@ static void draw_main(GRECT *clip)
 		r.y = w->box.y;
 		r.w = w->box.w;
 		r.h = header_h();
-		if (intersect(clip, &r))
+		if (intersect(clip, &r)) {
+			trace_begin();
 			draw_header(w);
+			trace_end("HEADMS", w, &r);
+		}
 		r = w->work;
 		if (intersect(clip, &r) && w->draw) {
 			trace_begin();
@@ -406,7 +426,7 @@ static void draw_main(GRECT *clip)
 			trace_end("DRAW", w, &r);
 		}
 		r = sb_rect(w);
-		if (r.w > 0 && intersect(clip, &r)) {
+		if (w != skip_bar && r.w > 0 && intersect(clip, &r)) {
 			PANEBAR b;
 			bar_of(w, &b);
 			pb_draw(&b, &r);
@@ -1478,4 +1498,13 @@ int win_main_work(GRECT *r)
 		return 0;
 	*r = mwork;
 	return 1;
+}
+
+/* a pane's header strip and its text, in one pass: not the scroll bar,
+   which win_sliders has drawn already (reader.c, a message shown) */
+void win_redraw_head(WIN *w)
+{
+	skip_bar = w;
+	main_redraw(&w->box);
+	skip_bar = 0;
 }
