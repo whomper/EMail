@@ -198,6 +198,14 @@ These come from AERA-Atari's repo template and are the same in every app's CLAUD
 
 EMail is in maintenance mode while EWeb, EPDF and EPlay go to 1.0 (AERA-Atari, ATARI-APP-GUIDELINES.md,
 section 8; AERA-Atari 8ddb463). Until the owner ends it:
+- Done in 2.43 (10 Dec 2026, maintenance lifted for it): the message pane's header shows the chosen message's
+  subject at once (`redraw_test.py`; since 2.37 it waited for a whole redraw). Accepted with it (decided 10 Dec
+  2026): ST:mono a click 245 to 260 ms and Down 205 to 220; Falcon-4:16 a click 95 to 110, Down 75 to 85, the
+  next message 90 to 105. The corpus (guidelines 1.7, `tests/corpus/mkcorpus.py`, docs/CORPUS.md) in the speed
+  rig's rows; select, esc, field, find, rename, scroll and tip in one boot as `ui_test.py`; `disk_test.py`'s Big
+  at 150 messages; common at 87dba660a, the KEEP pads refitted (net_tos, conn's BSS). Known: `ui_test.py`'s
+  quick double click on Move to's Archive fails on ST:mono with TOS 1.04, as 2.42 (the hub's, a common
+  question). Maintenance is back.
 - Done in 2.42 (9 Dec 2026, decided 9 Dec 2026, maintenance lifted for it): common
   at 4b72d94a (TLS.OVL 1.25 and conn_flowing: the event turn waits no 5 ms while data flows; the CRC loop);
   `mime_headers` (one pass over a header for several fields) and IMAP responses read straight into place.
