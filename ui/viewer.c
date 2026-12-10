@@ -325,7 +325,9 @@ void viewer_open(short i)
 	busy_bee(0);
 	if (!r)
 		goto failed;
-	snprintf(t, sizeof(t), "VIEW shown %d x %d %s\n", pv->w, pv->h, ((const PV_OVL *)image)->dsp_state());
+	/* the rigs' (view_test.py): the largest block free with the picture shown */
+	snprintf(t, sizeof(t), "VIEW shown %d x %d %s free %ld KB\n", pv->w, pv->h, ((const PV_OVL *)image)->dsp_state(),
+		 (long)Malloc(-1L) / 1024);
 	nf_debug(t);
 	menu_update();
 	return;
