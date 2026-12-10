@@ -66,7 +66,7 @@ jobs:
         # standard one also tls060.ovl, TLS.OVL's 68060 build (decided 8 Dec 2026)
         run: |
           V=$(cat VERSION)
-          common="cacert.pem email.hyp email.prg email.ref emailchk.acc icons/email.icn icons/email.rsc icons/emailmk.icn icons/emailnv.rsc roots.dat tls.ovl"
+          common="cacert.pem email.hyp email.prg email.ref emailchk.acc icons/email.icn icons/email.rsc icons/emailmk.icn icons/emailnv.rsc roots.dat tls.ovl view.ovl"
           want_std=$(printf '%s\n' $common tls060.ovl | sort | tr '\n' ' ')
           want_fb=$(printf '%s\n' $common | sort | tr '\n' ' ')
           got_std=$(unzip -Z1 "dist/email-$V.zip" | grep -v '/$' | sort | tr '\n' ' ')

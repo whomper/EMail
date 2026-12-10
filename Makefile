@@ -70,7 +70,7 @@ PATARI  := $(patsubst plat_tos,plat_tos pad_plat,$(patsubst tls_ovl,tls_ovl pad_
 PUI     := $(patsubst main,main pad_main,$(UI))
 PADS    := $(foreach p,nf conn store ovl plat tlsovl main,-Wl,-u,pad_$(p)) -Wl,-u,pad_store_ro -Wl,-u,pad_tlsovl_ro
 OBJS0   := $(OBJDIR)/crt0.o $(OBJDIR)/sting_s.o $(OBJDIR)/nf.o $(OBJDIR)/pad_nf.o $(OBJDIR)/crash_s.o \
-           $(addprefix $(OBJDIR)/,$(addsuffix .o,$(PCORE) ovl pad_ovl $(PATARI) $(PUI) cpucheck bell_snd gem_emu savejob progbar dirread))
+           $(addprefix $(OBJDIR)/,$(addsuffix .o,$(PCORE) ovl pad_ovl $(PATARI) $(PUI) cpucheck bell_snd gem_emu savejob progbar dirread viewer scrpens viewimp))
 # 2.21's pads (the syncs of 17 Nov 2026 moved nearly every function): after
 # each object, code, read-only data, data and BSS in bytes, so everything
 # outside the files the syncs changed is at 2.20's places modulo 256, as
@@ -97,8 +97,8 @@ HDRS    := $(wildcard src/*.h atari/*.h atari/include/*.h ui/*.h \
 $(OBJDIR)/filepick.o: CFLAGS += -DFP_FOLDERS
 
 # what goes onto the Atari: binary/ (built, never committed)
-all: binary/email.prg binary/emailchk.acc binary/tls.ovl binary/tls060.ovl binary/roots.dat \
-	binary/firebee/email.prg binary/firebee/emailchk.acc binary/firebee/tls.ovl
+all: binary/email.prg binary/emailchk.acc binary/tls.ovl binary/tls060.ovl binary/view.ovl binary/roots.dat \
+	binary/firebee/email.prg binary/firebee/emailchk.acc binary/firebee/tls.ovl binary/firebee/view.ovl
 
 binary/email.prg: $(OBJDIR)/mail.elf common/tools/elf2tos.py | binary
 	PRGFLAGS=7 python3 common/tools/elf2tos.py $< $@
@@ -143,6 +143,59 @@ $(OBJDIR)/build.o: $(OBJDIR)/build.c
 
 $(OBJDIR)/mail.elf: $(OBJS) $(OBJDIR)/build.o common/atari/link.ld
 	$(CC) $(LDFLAGS) -Wl,--gc-sections $(PADS) -Wl,-Map,$@.map -o $@ $(OBJS) $(OBJDIR)/build.o -lgcc
+
+# VIEW.OVL, the picture viewer's decoders (ui/viewovl.h, viewovl/head.c;
+# decided 10 Dec 2026): common's pic.c with TJpgDec, jpegdc, png.c and
+# inflate.c, libnsgif and tcpix.c, linked at 0 with the program's C library
+# and files left as imports, which common/tools/mkovl.py turns into the
+# overlay's imports' part and $(OBJDIR)/viewimp.c, linked into EMAIL.PRG
+# (tag "EMVI": an overlay from another build is refused). Loaded only while
+# a picture is shown: a 1 MB ST keeps its 45 KB the rest of the time
+VDIR    := $(OBJDIR)/viewovl
+VOBJ    := head pic png inflate tjpgd jpegdc gif lzw tcpix
+VCF     := -Iviewovl/include -Icommon/third_party/tjpgd -Icommon/third_party/nsgif/include -Icommon/third_party/nsgif/src
+VLDFLAGS := -m68000 -nostdlib -static -no-pie -Wl,--emit-relocs -Wl,-T,viewovl/ovl.ld -Wl,--gc-sections \
+	   -Wl,--unresolved-symbols=ignore-all -Wl,--build-id=none -Wl,-z,noexecstack -Wl,--no-warn-rwx-segments
+$(OBJDIR)/viewimp.o: $(OBJDIR)/viewimp.c | $(OBJDIR)
+	$(CC) $(CFLAGS) -c -o $@ $<
+$(VDIR):
+	mkdir -p $@
+$(VDIR)/head.o: viewovl/head.c $(HDRS) | $(VDIR)
+	$(CC) $(CFLAGS) $(VCF) -c -o $@ $<
+$(VDIR)/%.o: common/src/%.c $(HDRS) | $(VDIR)
+	$(CC) $(CFLAGS) $(VCF) -c -o $@ $<
+$(VDIR)/%.o: common/ui/%.c $(HDRS) | $(VDIR)
+	$(CC) $(CFLAGS) $(VCF) -c -o $@ $<
+$(VDIR)/tjpgd.o: common/third_party/tjpgd/tjpgd.c | $(VDIR)
+	$(CC) $(CFLAGS) $(VCF) -c -o $@ $<
+$(VDIR)/%.o: common/third_party/nsgif/src/%.c | $(VDIR)
+	$(CC) $(CFLAGS) $(VCF) -Wno-unused-but-set-variable -c -o $@ $<
+$(VDIR)/viewovl.elf: $(addprefix $(VDIR)/,$(addsuffix .o,$(VOBJ))) viewovl/ovl.ld
+	$(CC) $(VLDFLAGS) -o $@ $(addprefix $(VDIR)/,$(addsuffix .o,$(VOBJ))) -lgcc
+# and its ColdFire build for the FireBee package (binary/firebee/view.ovl):
+# -mcpu=5475, common's ll64.c for libgcc, as tlsfb.ovl. One list of imports
+# for both (mkovl.py), so both programs link the same viewimp.c
+VCDIR   := $(OBJDIR)/viewovl-cf
+VCCF    := $(subst -m68000,-mcpu=5475,$(CFLAGS)) $(VCF)
+$(VCDIR):
+	mkdir -p $@
+$(VCDIR)/head.o: viewovl/head.c $(HDRS) | $(VCDIR)
+	$(CC) $(VCCF) -c -o $@ $<
+$(VCDIR)/%.o: common/src/%.c $(HDRS) | $(VCDIR)
+	$(CC) $(VCCF) -c -o $@ $<
+$(VCDIR)/%.o: common/ui/%.c $(HDRS) | $(VCDIR)
+	$(CC) $(VCCF) -c -o $@ $<
+$(VCDIR)/ll64.o: common/atari/ll64.c | $(VCDIR)
+	$(CC) $(VCCF) -c -o $@ $<
+$(VCDIR)/tjpgd.o: common/third_party/tjpgd/tjpgd.c | $(VCDIR)
+	$(CC) $(VCCF) -c -o $@ $<
+$(VCDIR)/%.o: common/third_party/nsgif/src/%.c | $(VCDIR)
+	$(CC) $(VCCF) -Wno-unused-but-set-variable -c -o $@ $<
+$(VCDIR)/viewovl.elf: $(addprefix $(VCDIR)/,$(addsuffix .o,$(VOBJ) ll64)) viewovl/ovl.ld
+	$(CC) $(subst -m68000,-mcpu=5475,$(VLDFLAGS)) -o $@ $(addprefix $(VCDIR)/,$(addsuffix .o,$(VOBJ) ll64))
+$(OBJDIR)/viewimp.c binary/view.ovl binary/firebee/view.ovl: $(VDIR)/viewovl.elf $(VCDIR)/viewovl.elf common/tools/mkovl.py | binary binary/firebee
+	python3 common/tools/mkovl.py --tag EMVI --list view_imports --program EMAIL.PRG \
+		$(VDIR)/viewovl.elf binary/view.ovl $(VCDIR)/viewovl.elf binary/firebee/view.ovl $(OBJDIR)/viewimp.c
 
 # EMail's icon (the AERA guidelines, 5.5): drawn in common/icons/EMAIL.txt,
 # made into icons/ (the desktop's RSC and ICN files), ui/icon.h and
@@ -460,8 +513,8 @@ binary/email.hyp: docs/GUIDE.md tools/mkhelp.py VERSION docs/front.json docs/hel
 # email-x.y-firebee.zip, the same names inside (decided 22 Nov 2026;
 # EUpdate takes the one for the machine it runs on)
 SHARED  := binary/cacert.pem binary/roots.dat binary/email.hyp binary/email.ref
-DIST    := binary/email.prg binary/emailchk.acc binary/tls.ovl binary/tls060.ovl $(SHARED)
-DISTFB  := binary/firebee/email.prg binary/firebee/emailchk.acc binary/firebee/tls.ovl $(SHARED)
+DIST    := binary/email.prg binary/emailchk.acc binary/tls.ovl binary/tls060.ovl binary/view.ovl $(SHARED)
+DISTFB  := binary/firebee/email.prg binary/firebee/emailchk.acc binary/firebee/tls.ovl binary/firebee/view.ovl $(SHARED)
 ICONS   := icons/EMAIL.RSC icons/EMAILNV.RSC icons/EMAIL.ICN icons/EMAILMK.ICN
 dist: all help
 	rm -rf dist

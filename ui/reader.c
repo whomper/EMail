@@ -23,6 +23,7 @@
 #include "people_ask.h"
 #include "tos.h"
 #include "savejob.h"
+#include "viewer.h"
 
 MSG *cur_msg;
 char *cur_raw;
@@ -690,13 +691,17 @@ void reader_show_layout(void)
 		/* the pane's header: kept, and drawn with the pane below, not
 		   twice before it (40 ms an ST) */
 		const char *info = "";
-		short k, invite = 0;
+		short k, invite = 0, pics = 0;
 		snprintf(w_reader.title, sizeof(w_reader.title), "%.90s",
 			 cur_msg->subject[0] ? cur_msg->subject : "(no subject)");
-		for (k = 0; k < cur_msg->nparts; k++)
+		for (k = 0; k < cur_msg->nparts; k++) {
 			invite |= mime_is_calendar(&cur_msg->parts[k]);
+			pics += viewer_is_picture(&cur_msg->parts[k]);
+		}
 		if (invite)
 			info = "double-click the invitation for ECal";
+		else if (pics && pics == cur_msg->nparts)
+			info = pics > 1 ? "click a picture to view it" : "click the picture to view it";
 		else if (cur_msg->nparts)
 			info = "click an attachment to save it";
 		else if (nlinks)
@@ -1161,16 +1166,17 @@ static void save_dir_init(void)
    25 Nov 2026), or the AES's selector with Settings' "Use the system file
    selector"; the folder and the last ones kept for the session. The type
    is the attachment's own extension, then All files */
-void reader_save_attachment(short i)
+static int copy_file(const char *from, const char *to);
+
+/* attachment i, or (i -1) the file from: the picture viewer's copy of one */
+static void save_as(const char *aname, short i, const char *from)
 {
 	static char ext[4], tname[16];
 	static DL_TYPE types[2];
 	static FP_SPEC spec = { "Save the attachment as", "Save", "No folder saved in yet", "EMAIL", types, 1 };
 	char name[FP_NAMEW], full[FP_PATH + FP_NAMEW], *dot;
-	if (!cur_msg || i < 0 || i >= cur_msg->nparts)
-		return;
 	save_dir_init();
-	short_name(cur_msg->parts[i].name, name);
+	short_name(aname, name);
 	dot = strrchr(name, '.');
 	spec.ntypes = 1;
 	types[0].name = "All files";
@@ -1193,8 +1199,14 @@ void reader_save_attachment(short i)
 	   with its own progress and alerts */
 	if (!filepick_save(&spec, save_dir, save_recent, name, sizeof(name), full, sizeof(full), people_poll))
 		return;
-	if (part_to_file(i, full))
+	if (i >= 0 ? part_to_file(i, full) : copy_file(from, full))
 		statusf("Saved %s.", name);
+}
+
+void reader_save_attachment(short i)
+{
+	if (cur_msg && i >= 0 && i < cur_msg->nparts)
+		save_as(cur_msg->parts[i].name, i, NULL);
 }
 
 /* Save all attachments (decided 8 Dec 2026): the folder chosen once in the
@@ -1407,6 +1419,9 @@ static void click(WIN *w, short mx, short my, short clicks, short kstate)
 	if (mime_is_pdf(&cur_msg->parts[lines[i].attach])) {
 		if (clicks == 1)		/* a double click's second asks no more */
 			reader_pdf(lines[i].attach);
+	} else if (viewer_is_picture(&cur_msg->parts[lines[i].attach])) {
+		if (clicks == 1)		/* a picture: shown (decided 10 Dec 2026) */
+			viewer_open(lines[i].attach);
 	} else if (!mime_is_calendar(&cur_msg->parts[lines[i].attach]))
 		reader_save_attachment(lines[i].attach);
 	else if (clicks >= 2)			/* (a click alone opens no dialog: the second comes) */
@@ -1480,6 +1495,17 @@ static void rclick(WIN *w, short mx, short my)
 			r = popup_m(mx, my, plab, 2 + all);
 			if (r == 0)
 				reader_to_epdf(a);
+			else if (r == 1)
+				reader_save_attachment(a);
+			else if (r == 2)
+				reader_save_all();
+			return;
+		}
+		if (viewer_is_picture(&cur_msg->parts[a])) {	/* a picture: View... first, as its click does */
+			static const char *const vlab[] = { "View...", "Save attachment...", "Save all attachments..." };
+			r = popup_m(mx, my, vlab, 2 + all);
+			if (r == 0)
+				viewer_open(a);
 			else if (r == 1)
 				reader_save_attachment(a);
 			else if (r == 2)
@@ -1614,4 +1640,39 @@ void reader_init(void)
 	w_reader.key = key;
 	w_reader.resized = resized;
 	strcpy(w_reader.title, "Message");
+}
+
+/* attachment i of the message shown into the file path, with the save's
+   strip and Esc: 1 if written (viewer.c: a picture to show) */
+int reader_part_to_file(short i, const char *path)
+{
+	return cur_msg && i >= 0 && i < cur_msg->nparts && part_to_file(i, path);
+}
+
+/* the file from into to, a piece at a time: 1 if written */
+static int copy_file(const char *from, const char *to)
+{
+	char *buf = malloc(16384L);
+	int in = pf_open(from, PF_READ), out = in >= 0 ? pf_open(to, PF_WRITE) : -1, ok = in >= 0 && out >= 0 && buf;
+	long n;
+	while (ok && (n = pf_read(in, buf, 16384L)) > 0)
+		ok = pf_write(out, buf, n) == n;
+	if (in >= 0)
+		pf_close(in);
+	if (out >= 0)
+		pf_close(out);
+	free(buf);
+	if (!ok) {
+		if (out >= 0)
+			pf_remove(to);
+		alert(1, "[1][The picture couldn't be|saved.][ OK ]");
+	}
+	return ok;
+}
+
+/* the picture viewer's Save to disk: its copy of the attachment, under
+   the attachment's name (the same dialog and folder as Save attachment) */
+void reader_save_copy(const char *aname, const char *from)
+{
+	save_as(aname, -1, from);
 }

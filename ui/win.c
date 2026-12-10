@@ -19,6 +19,7 @@
  */
 #include <string.h>
 #include "ui.h"
+#include "viewer.h"
 #include "arrowed.h"
 #include "theme.h"
 #include "util.h"
@@ -44,6 +45,8 @@ static short sbw;			/* a pane's bar: the AES's slider column (pb_width) */
 #define DIV 4				/* divider thickness */
 
 #define EDKIND (NAME | CLOSER | FULLER | MOVER | SIZER | UPARROW | DNARROW | VSLIDE)
+/* a window of its own kind (the picture viewer), else the editor's */
+#define WKIND(w) ((w)->kind ? (w)->kind : EDKIND)
 /* sized by the AES's own SIZER (5.1), and its slider the message pane's */
 #define MAINKIND (NAME | CLOSER | FULLER | MOVER | SIZER | INFO | UPARROW | DNARROW | VSLIDE)
 
@@ -71,6 +74,8 @@ WIN *win_find(short handle)
 		return &w_editor;
 	if (handle > 0 && handle == w_readwin.h)
 		return &w_readwin;
+	if (handle > 0 && handle == w_view.h)
+		return &w_view;
 	return 0;
 }
 
@@ -787,7 +792,7 @@ void win_open(WIN *w)
 		return;
 	}
 	w->line_h = ch;
-	w->h = wind_create(icon_kind(EDKIND), desk_x, desk_y, desk_w, desk_h);
+	w->h = wind_create(icon_kind(WKIND(w)), desk_x, desk_y, desk_w, desk_h);
 	w->iconified = 0;
 	if (w->h < 0) {
 		winset_no_window("EMail");
@@ -796,7 +801,7 @@ void win_open(WIN *w)
 	winset_add(&wins, w->h, w);
 	wind_set_str(w->h, WF_NAME, w->title);
 	wind_set_str(w->h, WF_INFO, w->info);
-	place_x8(EDKIND, &w->place);
+	place_x8(WKIND(w), &w->place);
 	wind_open(w->h, w->place.x, w->place.y, w->place.w, w->place.h);
 	wind_get(w->h, WF_WORKXYWH, &w->work.x, &w->work.y, &w->work.w, &w->work.h);
 	win_sliders(w);
@@ -1463,11 +1468,11 @@ void win_message(short *msg)
 			wind_set(w->h, WF_CURRXYWH, msg[4], msg[5], msg[6], msg[7]);
 			break;
 		}
-		if (msg[6] < ED_MIN_W)
+		if (!w->kind && msg[6] < ED_MIN_W)
 			msg[6] = ED_MIN_W;
-		if (msg[7] < ED_MIN_H)
+		if (!w->kind && msg[7] < ED_MIN_H)
 			msg[7] = ED_MIN_H;
-		msg_x8(EDKIND, msg);
+		msg_x8(WKIND(w), msg);
 		wind_set(w->h, WF_CURRXYWH, msg[4], msg[5], msg[6], msg[7]);
 		wind_get(w->h, WF_WORKXYWH, &w->work.x, &w->work.y, &w->work.w, &w->work.h);
 		if (w == &w_editor) {

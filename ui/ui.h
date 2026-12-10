@@ -234,6 +234,8 @@ extern long cur_rawlen;
 extern unsigned long cur_uid;
 void reader_save_attachment(short i);
 void reader_save_all(void);		/* every attachment into one folder */
+int  reader_part_to_file(short i, const char *path);	/* the picture viewer's (viewer.c) */
+void reader_save_copy(const char *aname, const char *from);
 void reader_to_ecal(short i);		/* an invitation to ECal (INVITE.ICS, VA_START) */
 void open_link(const char *url);	/* a link in a message: mailto: here, the web to a browser */
 void open_in_epdf(const char *path);	/* a PDF document to EPDF, started if need be (main.c) */

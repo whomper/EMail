@@ -10,6 +10,7 @@
 #include <stdlib.h>
 #include "bell.h"
 #include "ui.h"
+#include "viewer.h"
 #include "click.h"
 #include "theme.h"
 #include "../src/mail.h"
@@ -199,7 +200,7 @@ void menu_update(void)
 	enable(C_SELALL, cur_folder != 0);
 	enable(C_FIND, cur_folder != 0);
 	check(C_FIND, find_active());
-	enable(C_SAVEATT, free_ && msg && cur_msg->nparts > 0);
+	enable(C_SAVEATT, free_ && ((msg && cur_msg->nparts > 0) || (w_view.h > 0 && win_topmost() == &w_view)));
 	enable(C_SAVEALL, free_ && msg && cur_msg->nparts > 1);
 	enable(C_PRINT, some);
 	enable(C_NEXTWIN, winset_count(&wins) > 1);
@@ -346,7 +347,8 @@ static int in_front(void)
 	if (main_h <= 0 || main_iconified)
 		return 0;
 	wind_get(0, WF_TOP, &top, &d, &d, &d);
-	return top == main_h || (w_editor.h > 0 && top == w_editor.h) || (w_readwin.h > 0 && top == w_readwin.h);
+	return top == main_h || (w_editor.h > 0 && top == w_editor.h) || (w_readwin.h > 0 && top == w_readwin.h) ||
+	       (w_view.h > 0 && top == w_view.h);
 }
 
 /* Open: the main window up, with the Inbox of the account the news was
@@ -1165,6 +1167,10 @@ void cmd_download_all(ACCOUNT *a, FINFO *fi)
 static void cmd_save_attachment(void)
 {
 	short i;
+	if (w_view.h > 0 && win_topmost() == &w_view) {	/* the picture shown */
+		viewer_save();
+		return;
+	}
 	if (!cur_msg || !cur_msg->nparts)
 		return;
 	if (cur_msg->nparts == 1) {
@@ -1531,6 +1537,8 @@ static void command(short cmd)
 				win_close(&w_editor);
 		} else if (win_topmost() == &w_readwin) {
 			reader_window_close();
+		} else if (win_topmost() == &w_view) {
+			viewer_close();
 		} else {
 			main_closed();
 		}
@@ -1732,6 +1740,10 @@ static int shortcut(short kstate, short key)
 		case 0x33: cmd = C_SETTINGS; break;	/* , */
 		case 0x19: cmd = C_PRINT; break;	/* P */
 		}
+		if (cmd == C_SAVEOUT && top == &w_view) {	/* ^S: the picture shown, saved */
+			viewer_save();
+			return 1;
+		}
 		if (cmd == C_SEND || cmd == C_SAVEOUT || cmd == C_ATTACH) {
 			if (w_editor.h <= 0)
 				return 1;
@@ -1829,6 +1841,10 @@ static void crash_quit(const char *what)
 	if (w_readwin.h > 0) {
 		wind_close(w_readwin.h);
 		wind_delete(w_readwin.h);
+	}
+	if (w_view.h > 0) {
+		wind_close(w_view.h);
+		wind_delete(w_view.h);
 	}
 	if (main_h > 0) {
 		wind_close(main_h);
@@ -2256,6 +2272,7 @@ int app_main(void)
 		folders_save(accts[d]);
 	store_save_settings();
 	win_close(&w_editor);
+	viewer_close();		/* and VIEW.TMP gone */
 	main_close();
 	quit_step("the window closed");
 	store_save_settings();
