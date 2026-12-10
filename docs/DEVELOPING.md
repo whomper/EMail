@@ -95,6 +95,10 @@ FALCON=1 make itest # a Direct connection: EMail's own TLS, implicit TLS and STA
 `make test` also runs the gateway's own tests, and the fuzz targets' inputs again (`tests/fuzz`;
 `make fuzz` with clang fuzzes the IMAP, POP3, SMTP and MIME readers).
 
+Each release is tested on a real Falcon (TOS 4.04, NVDI, an accelerated 68030) before and after it goes out,
+and EMail is in daily use there. The emulated rigs add the machines that aren't to hand: the ST, STE, TT,
+FireBee and 68060 are tested in emulation only.
+
 `tests/hatari/` runs `EMAIL.PRG` itself in the [Hatari](https://hatari.tuxfamily.org/) emulator, with
 Xvfb and xdotool, on the AERA family's test machines (`common/tools/machines.py list`: `ST`, `ST-1`,
 `TT`, `Falcon`, each with its screens, as in `ST:low` or `Falcon:256`). Each test takes the machine

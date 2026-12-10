@@ -75,7 +75,9 @@ tests/    unit, fuzz and integration tests, the Hatari rigs
 
 ## Tests
 
-`make test` runs the unit and fuzz tests and the gateway's; the rest is in [docs/DEVELOPING.md](docs/DEVELOPING.md#tests).
+EMail is tested on a real Falcon and in daily use there, and on the family's emulated machines: the ST, STE,
+TT, FireBee and 68060 in emulation. `make test` runs the unit and fuzz tests and the gateway's; the rest is in
+[docs/DEVELOPING.md](docs/DEVELOPING.md#tests).
 
 ## Licence
 
