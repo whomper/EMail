@@ -53,6 +53,7 @@ const char *conn_security(CONN *c);
 void  conn_close(CONN *c);
 /* close after what was written has gone out (the end of an upload) */
 void  conn_close_flush(CONN *c);
+#define CONN_PIECE 4096L		/* conn_write's most in one network write */
 int   conn_write(CONN *c, const char *data, long n);
 /* send one command line (CRLF added); secret: hide arguments in the log */
 int   conn_cmd(CONN *c, int secret, const char *fmt, ...) __attribute__((format(printf, 3, 4)));
@@ -93,6 +94,9 @@ extern long conn_log_small;
    up to 32000 (back to 4096 when STinG's pool hasn't the room).
    MiNTnet's buffers are the kernel's */
 extern long net_sendbuf;
+/* the output buffer the last net_open got: STinG's, which falls back to 4 KB when its pool (ALLOCMEM) hasn't
+   the room; 0 where the stack keeps its own (MiNTnet, a host) */
+extern long net_sendbuf_got;
 /* add text (a crash report) at the end of the log, after what is still
    buffered: crash_report = conn_log_append (crash.h) */
 void conn_log_append(const char *text, long n);
