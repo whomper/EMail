@@ -303,8 +303,10 @@ EMail's main window has three panes, like a modern mail program:
   message pane then says so. ^W goes between it and the main window,
   ^U or its closer shuts it, and the message you pick in the list next
   shows in it.
-- **Message** (bottom right): the selected message. Click an attachment
-  line (`»`) to save it: **Save the attachment as**, the family's file
+- **Message** (bottom right): the selected message. Click a picture's
+  attachment line (a JPEG, PNG or GIF) to see it in a window of its own
+  (**The picture viewer**, below). Click any other attachment line (`»`)
+  to save it: **Save the attachment as**, the family's file
   dialog, opens with its name proposed and the files of its type listed
   (below). A PDF document asks
   first: **Open with EPDF**, **Save to disk** or **Cancel**. EMail
@@ -363,6 +365,8 @@ folder with thousands of messages opens as quickly as a small one.
 | a message     | Open, Reply, Reply to all, Forward, Mark as read/unread, Flag, Move to, Download again, Save all attachments (two or more), Print, Delete |
 | a folder      | Open, Check for new mail, Mark all as read, Download missing messages, New folder, Rename folder, Delete folder |
 | an account    | Check mail, New message, Edit account, Refresh folder list             |
+| a picture's attachment | View..., Save attachment; with two or more, Save all attachments last |
+| a picture in its window | Save to disk... |
 | an attachment | Save attachment; an invitation: Add to ECal, Save attachment; a PDF: Open with EPDF, Save attachment; with two or more, Save all attachments last |
 | a link        | Open link, Copy link                                                   |
 | the editor    | Send now, Put in Outbox, Attach file, Address book, Cut line, Copy line, Paste |
@@ -882,6 +886,26 @@ sidebar; the black bar names the page shown.
 The protocol log is switched on and off in the Options menu alone
 (**Options > Write a log**).
 
+**The picture viewer.** A click on a JPEG, PNG or GIF attachment, or
+**View...** in its right-click menu, shows the picture in a plain window
+in the middle of the screen, its name and size in the title: at its own
+size, or made smaller to fit the screen with its shape kept. Its rows
+appear as they are made, with the blue line along the window's foot; Esc
+or Undo stops a picture still being made. Right-click the picture for
+**Save to disk...**; **Save attachment** in the File menu and ^S save it
+too. Esc, Undo, ^U or the closer close the window, and a click on
+another picture shows that one instead. Make the window smaller and bars
+let you move round the picture (the arrow keys and Clr Home too); make it
+larger and the picture stays in the middle. On a screen of 256 colours
+a picture keeps up to 64 colours of its own while its window is in front.
+
+The pictures are shown by `EMAILPIC.OVL`, which sits beside `EMAIL.PRG`
+and is loaded only while a picture is shown, so EMail needs no more
+memory the rest of the time. Without it a click saves the picture, as
+before, after an alert saying it is missing. The attachment is written to
+`VIEW.TMP` in EMail's folder while its window is open; that file is taken
+away when it closes.
+
 **Save the attachment as** is the file dialog every AERA program saves
 with: the drive and the folder at the top (the last folders in its
 pop-up), the type and the sort, **Save as** with the attachment's name,
@@ -1020,6 +1044,7 @@ NVDI's colours. For EmuTOS,
   (a Falcon or TT) and 4 MB;
   other machines use the gateway. TLS 1.2 only (every provider has it).
 - No OAuth sign-in (Outlook.com, Microsoft 365).
-- Messages are plain text; HTML mail is shown as text and attachments are
-  saved, not shown.
+- Messages are plain text; HTML mail is shown as text. Pictures attached
+  (JPEG, PNG, GIF) are shown in a window of their own; other attachments
+  are saved, not shown.
 - Up to 8 accounts, 64 folders per account.
