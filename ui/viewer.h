@@ -16,6 +16,7 @@ int  viewer_is_picture(const MIMEPART *p);
    or the picture in it replaced) */
 void viewer_open(short i);
 void viewer_close(void);		/* the window, its picture and VIEW.TMP gone */
+void viewer_ontop(void);		/* after each message: the picture's own pens (5.2) */
 void viewer_save(void);			/* Save to disk... */
 
 #endif

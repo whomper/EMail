@@ -1,0 +1,309 @@
+/* SPDX-License-Identifier: GPL-2.0-or-later
+ * Copyright (C) 2026 AERA | Erez Yaary */
+/*
+ * head.c - the picture overlay's side of ui/pvovl.h: the PV_OVL table at
+ * the start of its text (ovl.ld), and a picture file made into a screen's
+ * form with common's pic.c (decode, scale, dither; a JPEG on the Falcon's
+ * DSP through dspjpeg.c), quant.c (a picture's own colours) and tcpix.c
+ * (a true-colour screen's pixels). Everything else it calls is the
+ * program's (mkovl.py's imports): malloc and the C library, pf_open and
+ * the files.
+ */
+#include <stdint.h>
+#include <stdlib.h>
+#include <string.h>
+#include "pic.h"
+#include "quant.h"
+#include "tcpix.h"
+#include "plat.h"
+#include "pvovl.h"
+#ifndef __mcoldfire__
+#include "dspjpeg.h"
+#endif
+
+#ifndef PVOVL_VERSION
+#define PVOVL_VERSION "1.0"
+#endif
+
+#define MOST_PX 4000000L	/* the most pixels a file's picture may have */
+#define HEAD (64 * 1024L)	/* the file's head: a JPEG's frame comes after its EXIF thumbnail */
+
+static const char *why_text(int why)
+{
+	if (why == PV_NOFILE)
+		return "can't be read";
+	if (why == PV_NOTPIC)
+		return "not a JPEG, PNG or GIF picture";
+	return pic_why_text(why);
+}
+
+static int probe(const char *path, int *kind, int32_t *w, int32_t *h, int *why)
+{
+	unsigned char *d;
+	long n, lw = 0, lh = 0;
+	int fh = pf_open(path, 0), ok = 0;
+	if (fh < 0) {
+		*why = PV_NOFILE;
+		return 0;
+	}
+	if ((d = malloc(HEAD)) == NULL) {
+		pf_close(fh);
+		*why = PIC_MEMORY;
+		return 0;
+	}
+	n = pf_read(fh, d, HEAD);
+	pf_close(fh);
+	*kind = n > 0 ? pic_kind(d, n) : PIC_NONE;
+	if (*kind != PIC_JPEG && *kind != PIC_PNG && *kind != PIC_GIF)
+		*why = PV_NOTPIC;
+	else if (!pic_size(d, n, &lw, &lh) || lw <= 0 || lh <= 0)
+		*why = PIC_DAMAGED;
+	else
+		ok = 1;
+	*w = lw;
+	*h = lh;
+	free(d);
+	return ok;
+}
+
+/* ---- rows into the screen's form ---- */
+
+typedef struct {
+	const PV_JOB *job;
+	PIC_DITHER *dt;		/* planes 1-8 */
+	unsigned char *pens;	/* a row's pens */
+	TC_FORM *tc;		/* more than 8 */
+	unsigned short *mix;	/* a row on white where it is clear */
+	long told;		/* rows given to job->rows */
+} ROWS;
+
+static void row(void *u, long y, const unsigned short *px, const unsigned char *alpha)
+{
+	ROWS *r = u;
+	const PV_JOB *j = r->job;
+	int x, w = j->w;
+	if (y < 0 || y >= j->h)
+		return;
+	if (j->form == PV_INTERLEAVED) {
+		long stride = (long)j->wdwidth * 2 * j->planes;
+		unsigned char *at = j->out + y * stride;
+		int k, g, step = j->planes * 2;
+		pic_dither_row(r->dt, px, alpha, r->pens);
+		for (k = 0; k < j->planes; k++) {
+			unsigned char *b = at + k * 2;
+			unsigned short acc = 0;
+			for (x = 0, g = 0; x < w; x++) {
+				acc = (unsigned short)(acc << 1 | (r->pens[x] >> k & 1));
+				if ((x & 15) == 15) {
+					b[g * step] = (unsigned char)(acc >> 8);
+					b[g * step + 1] = (unsigned char)acc;
+					g++;
+				}
+			}
+			if (w & 15) {
+				acc = (unsigned short)(acc << (16 - (w & 15)));
+				b[g * step] = (unsigned char)(acc >> 8);
+				b[g * step + 1] = (unsigned char)acc;
+			}
+		}
+	} else if (j->form == PV_STANDARD) {
+		long plane = (long)j->wdwidth * 2 * j->h;
+		unsigned char *at = j->out + y * j->wdwidth * 2;
+		int k;
+		pic_dither_row(r->dt, px, alpha, r->pens);
+		for (k = 0; k < j->planes; k++) {
+			unsigned char *b = at + k * plane, acc = 0;
+			for (x = 0; x < w; x++) {
+				acc = (unsigned char)(acc << 1 | (r->pens[x] >> k & 1));
+				if ((x & 7) == 7)
+					*b++ = acc;
+			}
+			if (w & 7)
+				*b = (unsigned char)(acc << (8 - (w & 7)));
+		}
+	} else {
+		if (alpha) {	/* clear parts on white, as the window's ground */
+			for (x = 0; x < w; x++) {
+				unsigned a = alpha[x], c = px[x];
+				unsigned rr = c >> 11, gg = c >> 5 & 63, bb = c & 31;
+				rr = (rr * a + 31 * (255 - a)) / 255;
+				gg = (gg * a + 63 * (255 - a)) / 255;
+				bb = (bb * a + 31 * (255 - a)) / 255;
+				r->mix[x] = (unsigned short)(rr << 11 | gg << 5 | bb);
+			}
+			px = r->mix;
+		}
+		tc_row(r->tc, px, j->out + y * (long)j->wdwidth * 16 * r->tc->bytes, w);
+	}
+	/* the rows made so far, every 8 rows and the last */
+	if (j->rows && ((y & 7) == 7 || y == j->h - 1) && y + 1 > r->told) {
+		r->told = y + 1;
+		j->rows(j->u, y + 1);
+	}
+}
+
+static int rows_open(ROWS *r, const PV_JOB *j, PIC_PAL *pal, const unsigned char rgb[256][3])
+{
+	memset(r, 0, sizeof *r);
+	r->job = j;
+	if (j->form != PV_TRUECOLOUR) {
+		pic_pal_init(pal, 1 << j->planes, rgb);
+		r->dt = pic_dither_open(j->w, pal);
+		r->pens = malloc((size_t)j->w + 16);
+		return r->dt && r->pens;
+	}
+	r->tc = malloc(sizeof *r->tc);
+	r->mix = malloc((size_t)j->w * 2);
+	return r->tc && r->mix && tc_form(r->tc, j->planes, j->info_ok ? j->info : NULL);
+}
+
+static void rows_close(ROWS *r, PIC_PAL *pal)
+{
+	if (r->dt)
+		pic_dither_close(r->dt);
+	free(r->pens);
+	free(r->tc);
+	free(r->mix);
+	if (r->job->form != PV_TRUECOLOUR)
+		pic_pal_free(pal);
+}
+
+/* ---- the job ---- */
+
+static const PV_JOB *poll_job;
+
+static int poll(void)
+{
+	return !poll_job->poll || poll_job->poll(poll_job->u);
+}
+
+static long fill(void *u, unsigned char *buf, long n)
+{
+	long got = pf_read(*(int *)u, buf, n);
+	return got > 0 ? got : 0;
+}
+
+/* the file whole into memory: its bytes, or NULL and why */
+static unsigned char *whole(const char *path, long *n, int *why)
+{
+	unsigned char *d;
+	int fh;
+	*n = pf_size(path);
+	if (*n <= 0 || (fh = pf_open(path, 0)) < 0) {
+		*why = PV_NOFILE;
+		return NULL;
+	}
+	if ((d = malloc(*n)) == NULL) {
+		pf_close(fh);
+		*why = PIC_MEMORY;
+		return NULL;
+	}
+	if (pf_read(fh, d, *n) != *n) {
+		pf_close(fh);
+		free(d);
+		*why = PV_NOFILE;
+		return NULL;
+	}
+	pf_close(fh);
+	return d;
+}
+
+static const char *dsp_state(void)
+{
+	return pic_dsp_state();
+}
+
+static int show(const PV_JOB *j, int *why)
+{
+	static unsigned char rgb[256][3];
+	static int16_t own[64][3];
+	PIC_PAL pal;
+	ROWS r;
+	PIC *p = NULL;
+	unsigned char *d;
+	long n, y;
+	int fh, kind, rc, ok = 0, nown = 0;
+	int32_t w, h;
+
+	*why = PIC_OK;
+	if (j->size < (int32_t)sizeof(PV_JOB) || j->w <= 0 || j->h <= 0) {
+		*why = PIC_TOO_BIG;
+		return 0;
+	}
+	if (!probe(j->path, &kind, &w, &h, why))
+		return 0;
+	poll_job = j;
+	pic_poll = poll;
+	pic_scale_poll_rows = 4;
+#ifndef __mcoldfire__
+	pic_dsp = dspjpeg_present() ? &dspjpeg_port_jpeg : NULL;
+#endif
+	memcpy(rgb, j->rgb, sizeof(rgb));
+	memset(&pal, 0, sizeof pal);
+	if (kind == PIC_JPEG && !(j->own > 0 && j->planes == 8)) {
+		/* a row at a time, never whole */
+		if (!rows_open(&r, j, &pal, rgb)) {
+			rows_close(&r, &pal);
+			*why = PIC_MEMORY;
+			goto out;
+		}
+		if ((fh = pf_open(j->path, 0)) >= 0) {
+			rc = pic_jpeg_rows(fill, &fh, j->w, j->h, row, &r, why);
+			pf_close(fh);
+			if (rc >= 0) {		/* -1: not one made this way (progressive...) */
+				rows_close(&r, &pal);
+				ok = rc;
+				goto out;
+			}
+			*why = PIC_OK;
+		}
+		rows_close(&r, &pal);
+	}
+	/* whole: the file, then the picture at its size shown */
+	if ((d = whole(j->path, &n, why)) == NULL)
+		goto out;
+	p = pic_decode(d, n, j->w, j->h, MOST_PX, why);
+	free(d);
+	if (!p)
+		goto out;
+	if (j->own > 0 && j->planes == 8 && j->pens) {
+		/* its own colours in the pens the program lends (the guidelines 5.2) */
+		int i, want = j->own > 64 ? 64 : j->own;
+		nown = quant_565(p->px, (long)p->w * p->h, -1, want, own);
+		if (nown > 0) {
+			j->pens(j->u, nown, (const int16_t (*)[3])own);
+			for (i = 0; i < nown; i++) {
+				int k;
+				for (k = 0; k < 3; k++)
+					rgb[j->own_reg[i]][k] = (unsigned char)((own[i][k] * 255L + 500) / 1000);
+			}
+		}
+	}
+	if (!rows_open(&r, j, &pal, rgb)) {
+		rows_close(&r, &pal);
+		*why = PIC_MEMORY;
+		goto out;
+	}
+	for (y = 0; y < j->h; y++) {
+		if ((y & 15) == 15 && !poll()) {
+			*why = PIC_STOPPED;
+			break;
+		}
+		row(&r, y, p->px + y * p->w, p->alpha ? p->alpha + y * p->w : NULL);
+	}
+	ok = y == j->h;
+	rows_close(&r, &pal);
+out:
+	pic_free(p);
+	pic_poll = NULL;
+	poll_job = NULL;
+	return ok;
+}
+
+extern const PV_VIEW picview_table;	/* ui/picview.c */
+
+__attribute__((section(".pvovl"), used))
+const PV_OVL pvovl = {
+	PVOVL_MAGIC, PVOVL_MAJOR, sizeof(PV_OVL), PVOVL_VERSION,
+	probe, show, why_text, dsp_state, &picview_table
+};

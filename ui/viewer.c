@@ -3,18 +3,19 @@
 /*
  * viewer.c - a picture attachment shown in a window of its own (decided
  * 10 Dec 2026): a left click on a JPEG, PNG or GIF attachment, or View...
- * in the attachment's menu. A plain window, the picture's size or made
- * smaller to fit the screen, named after the file; right-click it for
- * Save to disk..., which the File menu's Save attachment and ^S do too;
- * Esc, ^U or its closer close it.
+ * in the attachment's menu. A plain window round the picture (its own
+ * size, or made smaller to fit the screen), its name and size in the
+ * title; right-click it for Save to disk..., which the File menu's Save
+ * attachment and ^S do too; Esc, Undo, ^U or its closer close it. The
+ * window can be made smaller (bars) or larger (the picture centred).
  *
  * The attachment is written to VIEW.TMP in EMail's folder first (the
  * strip and Esc of a save: savejob.c), so a photo left on the server comes
  * a piece at a time and a 1 MB ST never holds the file and the picture
- * together; Save to disk copies that file. The decoders are VIEW.OVL's
- * (ui/viewovl.h), loaded for the decode and let go at once: what stays
- * while the window is open is the picture in the screen's own form. One
- * picture at a time: another click shows the next in the same window.
+ * together; Save to disk copies that file. The decoders are EMAILPIC.OVL's
+ * (ui/pvovl.h), loaded when a picture is shown and given back when its
+ * window closes; what the window shows is common-shaped picview.c's. One
+ * picture at a time: another click shows the next in a new window.
  */
 #include <string.h>
 #include <stdio.h>
@@ -33,19 +34,26 @@
 #include "tlsovl.h"
 #include "scrpens.h"
 #include "winset.h"
-#include "viewovl.h"
+#include "pvovl.h"
+#include "picview.h"
 #include "viewer.h"
 
-#define VKIND (NAME | CLOSER | MOVER)
+#define VKIND (NAME | CLOSER | MOVER | SIZER)
+#define OVL_FILE "emailpic.ovl"
+#define OVL_NAME "EMAILPIC.OVL"
 
 WIN w_view;
 
-extern const void *const view_imports[];	/* build/viewimp.c, mkovl.py's */
-extern const unsigned long view_imports_n, view_imports_crc;
+extern const void *const pv_imports[];	/* build/pvimp.c, mkovl.py's */
+extern const unsigned long pv_imports_n, pv_imports_crc;
 
-static MFDB pic;		/* the picture in the screen's form; fd_addr NULL: none */
-static char tmp[200];		/* VIEW.TMP, while the window is open */
-static char name[100];		/* the attachment's name, for Save */
+static PICVIEW *pv;		/* on the heap while a picture is shown */
+static void *image;		/* EMAILPIC.OVL while a picture is shown */
+static char *tmp, *name;	/* VIEW.TMP and the attachment's name (for Save),
+				   one block on the heap while the window is open */
+static int on_top;		/* the viewer was on top at the last look */
+
+#define VIEW (((const PV_OVL *)image)->view)
 
 int viewer_is_picture(const MIMEPART *p)
 {
@@ -64,54 +72,7 @@ int viewer_is_picture(const MIMEPART *p)
 	return 0;
 }
 
-static void shown_free(void)
-{
-	free(pic.fd_addr);
-	memset(&pic, 0, sizeof(pic));
-}
-
-/* b becomes the part of it inside a: 1 when something is left */
-static int rc_intersect_(const GRECT *a, GRECT *b)
-{
-	short x1 = a->x > b->x ? a->x : b->x, y1 = a->y > b->y ? a->y : b->y;
-	short x2 = a->x + a->w < b->x + b->w ? a->x + a->w : b->x + b->w;
-	short y2 = a->y + a->h < b->y + b->h ? a->y + a->h : b->y + b->h;
-	b->x = x1;
-	b->y = y1;
-	b->w = x2 - x1;
-	b->h = y2 - y1;
-	return b->w > 0 && b->h > 0;
-}
-
-static void draw(WIN *w, GRECT *clip)
-{
-	GRECT cc = *clip, *c = &cc;
-	MFDB scr;
-	short pxy[8];
-	GRECT p;
-	(void)w;
-	p.x = w_view.work.x;
-	p.y = w_view.work.y;
-	p.w = pic.fd_addr ? pic.fd_w : 0;
-	p.h = pic.fd_addr ? pic.fd_h : 0;
-	/* past the picture (a window the AES made wider than asked): white */
-	if (c->x < p.x || c->y < p.y || c->x + c->w > p.x + p.w || c->y + c->h > p.y + p.h)
-		fill(c, 0);
-	if (!rc_intersect_(&p, c))
-		return;
-	memset(&scr, 0, sizeof(scr));
-	pxy[0] = c->x - w_view.work.x;
-	pxy[1] = c->y - w_view.work.y;
-	pxy[2] = pxy[0] + c->w - 1;
-	pxy[3] = pxy[1] + c->h - 1;
-	pxy[4] = c->x;
-	pxy[5] = c->y;
-	pxy[6] = c->x + c->w - 1;
-	pxy[7] = c->y + c->h - 1;
-	vro_cpyfm(vdi_h, 3, pxy, &pic, &scr);	/* S_ONLY */
-}
-
-/* the folder TLS.OVL is in (EMAIL.PRG's), and name in it */
+/* the folder TLS.OVL is in (EMAIL.PRG's), and file in it */
 static void beside(char *out, int size, const char *file)
 {
 	char *s;
@@ -124,114 +85,94 @@ static void beside(char *out, int size, const char *file)
 	strncat(out, file, size - strlen(out) - 1);
 }
 
-static int stop_poll(void)
+/* EMAILPIC.OVL loaded: 1, or 0 with the alert said (2 when it is missing) */
+static int ovl_get(void)
 {
-	busy_idle();
-	return !conn_stop;
-}
-
-/* the screen's form of the file at path, fitted into mw x mh: 1, or 0
-   with the reason said */
-static int make(const char *path, short mw, short mh)
-{
-	const VIEW_OVL *ov;
 	OVL_IMPORTS im;
-	VIEW_SCREEN *s;
-	void *image;
-	char err[80], ovl[200];
-	long taken, w, h, bytes, size;
-	int later, kind, why = 0, ok = 0;
-	MFDB std;
-
-	beside(ovl, sizeof(ovl), "view.ovl");
-	ovl_imports_start(&im, "EMVI", view_imports, view_imports_n, view_imports_crc);
-	image = ovl_load_tail_pf(ovl, &taken, err, sizeof(err), ovl_imports, &im, &later);
+	char err[80], path[200];
+	long taken;
+	int later;
+	const PV_OVL *ov;
+	if (image)
+		return 1;
+	beside(path, sizeof(path), OVL_FILE);
+	if (!pf_exists(path)) {
+		nf_debug("VIEW ovl missing\n");
+		alert(1, "[1][" OVL_NAME " is missing: copy it from EMail's release, beside EMAIL.PRG.][ OK ]");
+		return 2;
+	}
+	ovl_imports_start(&im, "EMPV", pv_imports, pv_imports_n, pv_imports_crc);
+	image = ovl_load_tail_pf(path, &taken, err, sizeof(err), ovl_imports, &im, &later);
+	ov = image;
+	if (ov && (ov->magic != PVOVL_MAGIC || ov->major != PVOVL_MAJOR || ov->size < (int16_t)sizeof(PV_OVL) ||
+		   ov->view->size != (int32_t)sizeof(PICVIEW))) {
+		ovl_free(image);
+		image = NULL;
+		im.result = OVL_IMP_OTHER;
+	}
 	if (!image) {
-		if (pf_exists(ovl))
-			alert(1, im.result == OVL_IMP_OTHER ? "[1][VIEW.OVL is from another|version of EMail: put this|version's beside EMAIL.PRG.][ OK ]"
-							    : later ? "[1][Not enough memory to show|the picture.][ OK ]"
-								    : "[1][VIEW.OVL is damaged: put|it beside EMAIL.PRG again.][ OK ]");
+		nf_debug(later ? "VIEW ovl memory\n" : im.result == OVL_IMP_OTHER ? "VIEW ovl other\n" : "VIEW ovl damaged\n");
+		if (later)
+			alert(1, "[1][Not enough memory for " OVL_NAME ".][ OK ]");
+		else if (im.result == OVL_IMP_OTHER)
+			alert(1, "[1][" OVL_NAME " doesn't suit this EMail: take the one from its release.][ OK ]");
 		else
-			alert(1, "[1][VIEW.OVL, which shows|pictures, isn't beside|EMAIL.PRG.][ OK ]");
+			alert(1, "[1][" OVL_NAME " is damaged: copy it again from EMail's release.][ OK ]");
 		return 0;
 	}
 	ovl_flush();		/* its code was written as data */
-	ov = (const VIEW_OVL *)image;
-	if (ov->magic != VIEWOVL_MAGIC || ov->major != 1) {
+	{
+		char t[80];
+		snprintf(t, sizeof(t), "VIEW ovl %ld\n", taken);
+		nf_debug(t);
+	}
+	return 1;
+}
+
+static void ovl_let_go(void)
+{
+	if (image) {
 		ovl_free(image);
-		alert(1, "[1][VIEW.OVL is from another|version of EMail: put this|version's beside EMAIL.PRG.][ OK ]");
-		return 0;
+		image = NULL;
+		nf_debug("VIEW ovl freed\n");
 	}
-	if (!(s = calloc(1, sizeof(*s)))) {
-		ovl_free(image);
-		alert(1, "[1][Not enough memory to show|the picture.][ OK ]");
-		return 0;
+}
+
+static int stop(void)
+{
+	busy_idle();
+	return conn_stop != 0;
+}
+
+static void draw(WIN *w, GRECT *clip)
+{
+	(void)w;
+	if (!pv)
+		return;
+	if (memcmp(&pv->work, &w_view.work, sizeof(GRECT))) {
+		pv->work = w_view.work;
+		VIEW->sized(pv);
 	}
-	if (!ov->probe(path, &kind, &w, &h, &why))
-		goto said;
-	/* its own size, or made smaller to fit (never larger) */
-	if (w > mw || h > mh) {
-		if (w * mh > h * mw) {
-			h = h * mw / w;
-			w = mw;
-		} else {
-			w = w * mh / h;
-			h = mh;
-		}
-	}
-	s->w = (short)(w > 0 ? w : 1);
-	s->h = (short)(h > 0 ? h : 1);
-	s->wdwidth = (short)((s->w + 15) / 16);
-	s->planes = planes;
-	if (planes <= 8) {
-		scr_pens(vdi_h, planes, s->rgb);
-		bytes = (long)s->wdwidth * 2 * planes;
-	} else {
-		s->info_ok = vq_scrninfo(vdi_h, s->info) != 0;
-		bytes = (long)s->wdwidth * 16 * (planes == 32 ? 4 : planes == 24 ? 3 : 2);
-	}
-	size = bytes * s->h;
-	if (!(pic.fd_addr = calloc(1, size))) {
-		why = PIC_MEMORY;
-		goto said;
-	}
-	busy_bee(1);
-	conn_stop = 0;
-	ok = ov->show(path, s, pic.fd_addr, stop_poll, &why);
-	busy_bee(0);
-	pic.fd_w = s->w;
-	pic.fd_h = s->h;
-	pic.fd_wdwidth = s->wdwidth;
-	pic.fd_nplanes = planes;
-	if (ok && planes <= 8) {
-		/* the standard form made the screen's: into a block of its own */
-		void *dev = malloc(size);
-		std = pic;
-		std.fd_stand = 1;
-		if (dev) {
-			pic.fd_addr = dev;
-			pic.fd_stand = 0;
-			vr_trnfm(vdi_h, &std, &pic);
-			free(std.fd_addr);
-		} else {
-			why = PIC_MEMORY;
-			ok = 0;
-		}
-	}
-said:
-	if (!ok) {
-		if (why == PIC_STOPPED)	/* Esc: said on the status line */
-			main_status("Stopped.");
-		else {
-			char a[160];
-			snprintf(a, sizeof(a), "[1][The picture can't be shown:|%.30s.][ OK ]", ov->why_text(why));
-			alert(1, a);
-		}
-		shown_free();
-	}
-	ovl_free(image);	/* the decoders' 47 KB given back at once */
-	free(s);
-	return ok;
+	VIEW->draw(pv, &clip->x);
+}
+
+static void resized(WIN *w)
+{
+	(void)w;
+	if (!pv)
+		return;
+	pv->work = w_view.work;
+	VIEW->sized(pv);
+	win_redraw(&w_view, 0);
+}
+
+static void click(WIN *w, short mx, short my, short clicks, short kstate)
+{
+	(void)w;
+	(void)clicks;
+	(void)kstate;
+	if (pv)
+		VIEW->click(pv, mx, my);
 }
 
 void viewer_close(void)
@@ -240,10 +181,16 @@ void viewer_close(void)
 		win_close(&w_view);
 		nf_debug("VIEW closed\n");
 	}
-	shown_free();
-	if (tmp[0]) {
+	if (pv) {
+		VIEW->release(pv);
+		free(pv);
+		pv = NULL;
+	}
+	ovl_let_go();
+	if (tmp) {
 		pf_remove(tmp);
-		tmp[0] = 0;
+		free(tmp);
+		tmp = name = NULL;
 	}
 	menu_update();
 }
@@ -256,7 +203,7 @@ static void closed(WIN *w)
 
 void viewer_save(void)
 {
-	if (tmp[0])
+	if (tmp)
 		reader_save_copy(name, tmp);
 }
 
@@ -281,42 +228,82 @@ static int key(WIN *w, short kstate, short k)
 		viewer_close();
 		return 1;
 	}
-	return 0;
+	return pv && VIEW->key(pv, KEY_SCAN(k));
+}
+
+void viewer_ontop(void)
+{
+	int now;
+	if (w_view.h <= 0 || !pv || !pv->own)
+		return;
+	{
+		short t = 0, d;
+		wind_get(0, WF_TOP, &t, &d, &d, &d);
+		now = t == w_view.h;
+	}
+	if (now != on_top) {
+		on_top = now;
+		VIEW->topped(pv, now);
+	}
 }
 
 void viewer_open(short i)
 {
 	short x, y, ww, wh, mw, mh;
-	char path[200];
+	char path[200], t[100];
+	int why = 0, r;
 	if (!cur_msg || i < 0 || i >= cur_msg->nparts)
 		return;
-	/* the largest work area a window can have on this screen */
-	wind_calc(WC_WORK, VKIND, desk_x, desk_y, desk_w, desk_h, &x, &y, &mw, &mh);
-	beside(path, sizeof(path), "view.tmp");
 	if (w_view.h > 0)
 		viewer_close();	/* the picture shown before: its window, its file */
-	shown_free();
+	r = ovl_get();
+	if (r != 1) {
+		if (r == 2)	/* no viewer here: the picture saved as before */
+			reader_save_attachment(i);
+		return;
+	}
+	beside(path, sizeof(path), "view.tmp");
 	if (!reader_part_to_file(i, path)) {
 		pf_remove(path);
+		ovl_let_go();
 		return;
 	}
-	if (!make(path, mw, mh)) {
-		pf_remove(path);
-		return;
+	{
+		const char *nm = cur_msg->parts[i].name[0] ? cur_msg->parts[i].name : "picture";
+		long lp = (long)strlen(path) + 1;
+		if (!(tmp = malloc(lp + strlen(nm) + 1))) {
+			pf_remove(path);
+			why = PIC_MEMORY;
+			goto failed;
+		}
+		name = tmp + lp;
+		memcpy(tmp, path, lp);
+		strcpy(name, nm);
 	}
-	str_copy(tmp, path, sizeof(tmp));
-	str_copy(name, cur_msg->parts[i].name[0] ? cur_msg->parts[i].name : "picture", sizeof(name));
+	/* the largest work area a window can have on this screen */
+	wind_calc(WC_WORK, VKIND, desk_x, desk_y, desk_w, desk_h, &x, &y, &mw, &mh);
+	if (!(pv = calloc(1, sizeof(*pv)))) {
+		why = PIC_MEMORY;
+		goto failed;
+	}
+	pv->vdi = vdi_h;
+	pv->ovl = image;
+	pv->stop = stop;
+	if (!VIEW->probe(pv, path, mw, mh, &why))
+		goto failed;
 	w_view.kind = VKIND;
 	w_view.draw = draw;
+	w_view.click = click;
 	w_view.rclick = rclick;
 	w_view.key = key;
 	w_view.closed = closed;
+	w_view.resized = resized;
 	w_view.top = 0;
 	w_view.total = 0;
-	snprintf(w_view.title, sizeof(w_view.title), " %.80s ", name);
+	snprintf(w_view.title, sizeof(w_view.title), " %.60s  %ld x %ld ", name, (long)pv->fw, (long)pv->fh);
 	w_view.info[0] = 0;
 	/* the window round the picture, in the middle of the screen */
-	wind_calc(0, VKIND, 0, 0, pic.fd_w, pic.fd_h, &x, &y, &ww, &wh);	/* WC_BORDER */
+	wind_calc(0, VKIND, 0, 0, pv->w, pv->h, &x, &y, &ww, &wh);	/* WC_BORDER */
 	w_view.place.w = ww;
 	w_view.place.h = wh;
 	w_view.place.x = desk_x + (desk_w - ww) / 2;
@@ -326,11 +313,37 @@ void viewer_open(short i)
 		viewer_close();
 		return;
 	}
+	on_top = 1;
+	pv->wh = w_view.h;
+	pv->work = w_view.work;
+	VIEW->sized(pv);
+	snprintf(t, sizeof(t), "VIEW open %d %d %d %d\n", w_view.work.x, w_view.work.y, w_view.work.w, w_view.work.h);
+	nf_debug(t);
+	busy_bee(1);
+	conn_stop = 0;
+	r = VIEW->make(pv, &why);
+	busy_bee(0);
+	if (!r)
+		goto failed;
+	snprintf(t, sizeof(t), "VIEW shown %d x %d %s\n", pv->w, pv->h, ((const PV_OVL *)image)->dsp_state());
+	nf_debug(t);
 	menu_update();
+	return;
+failed:
 	{
-		/* the rigs' check (tests/hatari/view_test.py) */
-		char t[80];
-		snprintf(t, sizeof(t), "VIEW open %d %d %d %d\n", w_view.work.x, w_view.work.y, w_view.work.w, w_view.work.h);
-		nf_debug(t);
+		const PV_OVL *ov = image;
+		char words[48];
+		/* the words copied first: they are the overlay's, given back next */
+		str_copy(words, ov ? ov->why_text(why) : "", sizeof(words));
+		viewer_close();
+		{
+			char t[80];
+			snprintf(t, sizeof(t), "VIEW failed %d %s\n", why, words);
+			nf_debug(t);
+		}
+		if (why == PIC_STOPPED)	/* Esc */
+			main_status("Stopped.");
+		else
+			alert(1, "[1][The picture can't be shown: %.40s.][ OK ]", words);
 	}
 }

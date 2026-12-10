@@ -1382,7 +1382,7 @@ static void main_message(short *msg)
 	}
 }
 
-void win_message(short *msg)
+static void message(short *msg)
 {
 	WIN *w;
 	GRECT r;
@@ -1494,6 +1494,14 @@ void win_message(short *msg)
 		slider_message(w, msg);
 		break;
 	}
+}
+
+/* a window's message; then the viewer's own pens taken or given back
+   when it has come to the top or gone from it (picpens, 5.2) */
+void win_message(short *msg)
+{
+	message(msg);
+	viewer_ontop();
 }
 
 /* the main window's work area, 1 while it is shown (savejob.c's strip) */

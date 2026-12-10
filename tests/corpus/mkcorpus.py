@@ -34,6 +34,9 @@ CASES = [
      "Hebrew HTML in UTF-8, quoted-printable, with English words and numbers: right-to-left layout"),
     ("05-reply.eml", "Re: The new PSU for the Mega STE", "typical",
      "an everyday plain-text reply: a quote, a signature, a link"),
+    ("06-pictures.eml", "Pictures for the club's web page", "heavy",
+     "pictures of every kind EMail shows: a large and a small JPEG (one progressive), PNGs with and "
+     "without transparency, GIFs (one animated): the picture viewer"),
 ]
 
 DATE0 = (2026, 8, 1)
@@ -169,7 +172,63 @@ def reply():
                  "Content-Type: text/plain; charset=us-ascii\r\n\r\n") + text).encode()
 
 
-MAKE = [photos, thread, newsletter, hebrew, reply]
+def drawing(seed, w, h, mode="RGB"):
+    """a picture as a web page has one: flat colours, shapes, a few words"""
+    from PIL import Image, ImageDraw
+    rnd = random.Random(seed)
+    im = Image.new("RGB", (w, h), tuple(rnd.randrange(160, 256) for _ in range(3)))
+    d = ImageDraw.Draw(im)
+    for _ in range(24):
+        x, y = rnd.randrange(w), rnd.randrange(h)
+        x2, y2 = x + rnd.randrange(w // 8, w // 2), y + rnd.randrange(h // 8, h // 2)
+        col = tuple(rnd.randrange(256) for _ in range(3))
+        if rnd.randrange(2):
+            d.rectangle((x, y, x2, y2), fill=col)
+        else:
+            d.ellipse((x, y, x2, y2), fill=col)
+    d.text((w // 10, h // 2), "ATARI CLUB", fill=(0, 0, 0))
+    return im
+
+
+def pictures():
+    from PIL import Image
+    files = []
+    out = io.BytesIO()
+    drawing(600, 1200, 900).save(out, "PNG", optimize=True)
+    files.append(("poster.png", "image/png", out.getvalue()))
+    logo = drawing(601, 200, 120).convert("RGBA")
+    px = logo.load()
+    for y in range(120):
+        for x in range(200):
+            r, g, b, _ = px[x, y]
+            px[x, y] = (r, g, b, 0 if (x - 100) ** 2 // 4 + (y - 60) ** 2 > 3000 else 255)
+    out = io.BytesIO()
+    logo.save(out, "PNG")
+    files.append(("logo.png", "image/png", out.getvalue()))
+    frames = [drawing(610 + n, 468, 60).convert("P", palette=Image.ADAPTIVE, colors=32) for n in range(4)]
+    out = io.BytesIO()
+    frames[0].save(out, "GIF", save_all=True, append_images=frames[1:], duration=400, loop=0)
+    files.append(("banner.gif", "image/gif", out.getvalue()))
+    out = io.BytesIO()
+    Image.open(io.BytesIO(photo(620, 800, 600, 90))).convert("P", palette=Image.ADAPTIVE, colors=256).save(out, "GIF")
+    files.append(("hall.gif", "image/gif", out.getvalue()))
+    out = io.BytesIO()
+    Image.open(io.BytesIO(photo(630, 1280, 960, 85))).save(out, "JPEG", quality=85, progressive=True)
+    files.append(("stage.jpg", "image/jpeg", out.getvalue()))
+    files.append(("badge.jpg", "image/jpeg", photo(640, 160, 120, 80)))
+    body = ("Hi Dana,\r\n\r\nFor the club's page: the poster and the logo (it has a clear ground), the\r\n"
+            "banner, the hall, the stage at the meetup and the badge for the members' list.\r\n\r\n"
+            "Shout if any of them won't open on the Falcon.\r\n\r\nMaya\r\n")
+    parts = ["--p6\r\nContent-Type: text/plain; charset=us-ascii\r\n\r\n" + body]
+    for name, typ, data in files:
+        parts.append("--p6\r\nContent-Type: %s; name=\"%s\"\r\nContent-Disposition: attachment; "
+                     "filename=\"%s\"\r\nContent-Transfer-Encoding: base64\r\n\r\n%s\r\n"
+                     % (typ, name, name, b64(data)))
+    return (head("Maya Cohen <maya@example.net>", CASES[5][1], 5,
+                 "Content-Type: multipart/mixed; boundary=p6\r\n\r\n") + "".join(parts) + "--p6--\r\n").encode()
+
+
+MAKE = [photos, thread, newsletter, hebrew, reply, pictures]
 
 
 def write(dest):

@@ -25,13 +25,26 @@ screen can be read back:
    Return in the file dialog: CROWD.JPG in EMail's folder, byte for byte.
    ^U closes the viewer.
 3. LOGO.PNG: white where it is clear, magenta where it isn't. A click on
-   JUKEBOX.GIF while it is open: the same window shows the GIF, cyan.
+   JUKEBOX.GIF while it is open: the viewer closes and shows the GIF, cyan.
+   EMAILPIC.OVL loaded for each picture and given back with its window
+   (VIEW ovl, VIEW ovl freed: twice and more, the same size each time).
 4. BROKEN.JPG: an alert, no window; Return; VIEW.TMP gone.
-5. Without VIEW.OVL beside EMAIL.PRG (taken away while EMail runs): the
-   alert says so; Return.
+5. EMAILPIC.OVL as EPDF's overlays are checked (tests/hatari/ovl.py there),
+   each put beside EMAIL.PRG while EMail runs: missing (its alert, then
+   the attachment saved as without a viewer: the file dialog, Return,
+   STAND.JPG byte for byte), damaged (cut short), another's (its table's
+   magic changed), and on a 4 MB machine too big for the memory (its BSS
+   made 3.9 MB): each its alert and no window; then the real one again,
+   and a picture shows.
+6. The corpus's 06-pictures.eml (tests/corpus, docs/CORPUS.md: a 1200 x 900
+   PNG, a PNG with a clear ground, an animated GIF, an 800 x 600 GIF of
+   256 colours, a progressive 1280 x 960 JPEG and a small one): each shown
+   (VIEW shown, its size and where its JPEG was decoded) and closed, the
+   seconds from the click to the picture made printed for the report.
 
 The clicks are placed for a 640x480 screen (Falcon, TT); the colours are
-read on 16 colours and more.
+read on 16 colours and more. Falcon-4 by default (the reference
+configuration's machine; the memory case wants 4 MB).
 
     view_test.py WORKDIR [MACHINE]     (needs Xvfb, xdotool, dovecot, Pillow)
 """
@@ -53,7 +66,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.normpath(os.path.join(HERE, "..", ".."))
 IMAP, SMTP = 10143, 10025
 
-work, machine, _ = rig.cli("Falcon")
+work, machine, _ = rig.cli("Falcon-4")
 if machine.partition(":")[0] not in ("Falcon", "Falcon-4", "TT"):
     print("SKIPPED: the whole test on %s: the clicks are placed for a 640x480 screen" % machine)
     print("%s: 0 passed, 1 skipped" % os.path.basename(__file__))
@@ -81,6 +94,13 @@ with open(os.path.join(srv, "dovecot.conf"), "w") as f:
     f.write(conf)
 for m in sorted(os.listdir(os.path.join(ROOT, "tests", "mail"))):
     shutil.copy(os.path.join(ROOT, "tests", "mail", m), os.path.join(MD, "new", m))
+sys.path.insert(0, os.path.join(ROOT, "tests", "corpus"))
+import mkcorpus  # noqa: E402
+CORPUS = os.path.join(work, "corpus")
+shutil.rmtree(CORPUS, ignore_errors=True)
+for p in mkcorpus.write(CORPUS):
+    if p.endswith("06-pictures.eml"):
+        shutil.copy(p, os.path.join(MD, "new", "06-pictures.eml"))
 
 RED, BLUE, GREEN, YELLOW = (255, 0, 0), (0, 0, 255), (0, 170, 0), (255, 255, 0)
 MAGENTA, CYAN, WHITE = (255, 0, 255), (0, 255, 255), (255, 255, 255)
@@ -288,6 +308,10 @@ try:
     shot = r.shot("c2-gif")
     box = opened(mark)
     check("a click on a GIF while the viewer is open shows it", got and box is not None, str(box))
+    loads = re.findall(r"VIEW ovl (\d+)", console())
+    check("EMAILPIC.OVL loaded for each picture, the same size", len(loads) >= 4 and len(set(loads)) == 1,
+          " ".join(loads))
+    check("... and given back with each window", console().count("VIEW ovl freed") >= 3)
     if box:
         c = colour(shot, box, 0.5, 0.5)
         check("... cyan", near(c, CYAN), str(c))
@@ -309,18 +333,83 @@ try:
     time.sleep(3)
     check("... VIEW.TMP gone", tmp_gone())
 
-    # 5: without VIEW.OVL
-    os.remove(rig.ci_path(hd, "VIEW.OVL"))
-    base = r.shot("e0-before")
+    # 5: EMAILPIC.OVL missing, damaged, another's, too big
+    OVL = rig.ci_path(hd, "EMAILPIC.OVL")
+    good = open(OVL, "rb").read()
+
+    def put(data):
+        with open(OVL, "wb") as f:
+            f.write(data)
+
+    def refused(kind, data, then=None):
+        if data is None:
+            os.remove(OVL)
+        else:
+            put(data)
+        mark = len(console())
+        r.click(*attach(0))
+        got = wait_console("VIEW ovl " + kind, mark, 30)
+        time.sleep(3)
+        r.shot("e-" + kind)
+        check("EMAILPIC.OVL %s: its alert" % kind, got)
+        check("... no window", "VIEW open" not in console()[mark:])
+        r.key(K["RETURN"])
+        time.sleep(3)
+        if then:
+            then()
+        check("... VIEW.TMP gone", tmp_gone())
+
+    def save_as_before():
+        r.shot("e-missing-save")
+        r.key(K["RETURN"])
+        time.sleep(5)
+        check("... the picture saved as without a viewer", read("STAND.JPG") == STAND,
+              "%d bytes" % len(read("STAND.JPG") or b""))
+
+    refused("missing", None, save_as_before)
+    refused("damaged", good[:2000])
+    other = bytearray(good)
+    k = other.find(b"PVWO")
+    other[k + 3] = ord("X")
+    refused("other", bytes(other))
+    if machine.startswith("Falcon-4") or machine.startswith("ST"):
+        big = bytearray(good)
+        big[10:14] = (0x3E0000).to_bytes(4, "big")     # its BSS: 3.9 MB
+        refused("memory", bytes(big))
+    put(good)
     mark = len(console())
-    r.click(*attach(0))
-    time.sleep(10)
-    shot = r.shot("e1-alert")
-    check("without VIEW.OVL: an alert", changed(base, shot) > 0.01, "%.1f%%" % (100 * changed(base, shot)))
-    check("... no window", "VIEW open" not in console()[mark:])
-    r.key(K["RETURN"])
+    r.click(*attach(3))
+    got = wait_console("VIEW shown", mark, 60)
+    check("the real EMAILPIC.OVL again: a picture shows", got)
+    r.ctrl("u")
+    wait_console("VIEW closed", mark, 20)
+    time.sleep(2)
+
+    # 6: the corpus's pictures
+    r.click(330, 108)
     time.sleep(3)
-    check("... VIEW.TMP gone", tmp_gone())
+    r.key(K["HOME"], shift=True)                       # the Inbox's foot: 06-pictures.eml
+    time.sleep(15)
+    r.shot("f0-corpus")
+    names = ("poster.png", "logo.png", "banner.gif", "hall.gif", "stage.jpg", "badge.jpg")
+    for k, n in enumerate(names):
+        mark = len(console())
+        t0 = time.time()
+        r.click(*attach(k))
+        got = wait_console("VIEW shown", mark, 240, 0.2)
+        secs = time.time() - t0
+        m = re.findall(r"VIEW shown (\d+) x (\d+) (\S+)", console()[mark:])
+        fail = re.findall(r"VIEW failed (\d+) (.*)", console()[mark:])
+        r.shot("f%d-%s" % (k + 1, n.split(".")[0]))
+        check("corpus %s shown" % n, got, ("%s x %s, %s, %.1f s" % (m[-1] + (secs,))) if m else
+              ("failed: " + fail[-1][1]) if fail else "")
+        if not got and fail:
+            r.key(K["RETURN"])
+            time.sleep(2)
+        r.key(K["ESC"])
+        wait_console("VIEW closed", mark, 20)
+        time.sleep(2)
+        check("... VIEW.TMP gone", tmp_gone())
     r.ctrl("q")
     time.sleep(5)
 finally:
