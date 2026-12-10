@@ -53,7 +53,16 @@ ROW = 16                                 # a list row with the system font, unti
 SPOTS = {480: dict(arrow=(605, 217), list_box=(220, 98, 594, 226),
                    rarrow=(628, 445), reader_box=(220, 254, 617, 462)),
          400: dict(arrow=(611, 182), list_box=(216, 95, 602, 192),
-                   rarrow=(630, 372), reader_box=(216, 217, 621, 370))}
+                   rarrow=(630, 372), reader_box=(216, 217, 621, 370)),
+         # the TT's 640x480 with TOS 3.06's 19-pixel bars: the ST's columns
+         # on a taller screen (until 2.43 it was given the Falcon's spots)
+         "tt": dict(arrow=(611, 209), list_box=(216, 95, 602, 217),
+                    rarrow=(630, 453), reader_box=(216, 244, 621, 451))}
+
+
+def spots_for(height):
+    """the spots for this screen: by its height, and the TT's own"""
+    return SPOTS["tt" if height == 480 and machine.startswith("TT") else height]
 
 work, machine, more = rig.cli("Falcon")
 if not os.path.exists(TRACE):
@@ -146,7 +155,7 @@ def shot(name):
 
 try:
     r.settle(40, 120)                    # boot, log in, mirror the inbox
-    spots = SPOTS[shot("s1-inbox").size[1]]
+    spots = spots_for(shot("s1-inbox").size[1])
     ARROW_X, ARROW_Y = spots["arrow"]
     RARROW_X, RARROW_Y = spots["rarrow"]
     LIST_BOX, READER_BOX = spots["list_box"], spots["reader_box"]

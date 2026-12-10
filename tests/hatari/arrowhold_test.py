@@ -39,7 +39,8 @@ TRACE = os.path.join(ROOT, "build", "trace", rig.PRG)
 # as scroll_test.py's: the list's down arrow (its own bar) and the
 # message pane's (the window's), by the screen's height
 SPOTS = {480: dict(arrow=(605, 217), rarrow=(628, 445)),
-         400: dict(arrow=(611, 182), rarrow=(630, 372))}
+         400: dict(arrow=(611, 182), rarrow=(630, 372)),
+         "tt": dict(arrow=(611, 209), rarrow=(630, 453))}   # TOS 3.06's 19-pixel bars on 480 lines
 SHORT = (30, 60, 100, 150, 80)          # ms the button is down for each short click
 HOLD = 1.5
 
@@ -182,7 +183,8 @@ try:
     r.settle(40, 120)                    # boot, log in, mirror the inbox
     r.shot("a1-inbox")
     from PIL import Image
-    spots = SPOTS[Image.open(os.path.join(work, "shots", "a1-inbox.png")).size[1]]
+    height = Image.open(os.path.join(work, "shots", "a1-inbox.png")).size[1]
+    spots = SPOTS["tt" if height == 480 and machine.startswith("TT") else height]
     r.click(330, 108)                    # the newest message, the long one
     r.settle(10, 60)
     r.shot("a2-read")
