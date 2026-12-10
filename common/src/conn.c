@@ -282,6 +282,7 @@ long conn_log_hold_bytes = 16384;
    (EFTP measured 34 KB/s); an app sending bulk raises it before it
    connects */
 long net_sendbuf = 4096;
+long net_sendbuf_got;
 
 void conn_log_hold(int on)
 {
@@ -656,7 +657,7 @@ int conn_write(CONN *c, const char *data, long n)
 {
 	/* in pieces, so a long upload can show how far it got */
 	while (n > 0) {
-		long k = n > 4096 ? 4096 : n;
+		long k = n > CONN_PIECE ? CONN_PIECE : n;
 		if (conn_stop) {
 			str_copy(c->err, "stopped", sizeof(c->err));
 			conn_log(c->name, " !! ", "stopped", 7);
