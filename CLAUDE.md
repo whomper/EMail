@@ -188,8 +188,9 @@ These come from AERA-Atari's repo template and are the same in every app's CLAUD
     the ST boots counted, though TOS 1.04 can't run NVDI: the Falcon and TT rigs with
     `AERA_WITH_NVDI=1` once `~/.aera/nvdi/x` is in the session, and one run without NVDI.
 
-  When those rigs are next touched, trim `disk_test.py`'s mailbox and merge select, esc, field,
-  find, rename, scroll and tip into one boot.
+  `disk_test.py`'s Big holds 150 messages, and select, esc, field, find, rename and tip run in one boot as
+  `ui_test.py` (2.43; `scroll_test.py` is in it too, and stays for a run on its own).
+
 - **The interface backlog** (the UI decisions of 9 Nov 2026, AERA-Atari `standards/ui`) is
   [docs/UI-BACKLOG.md](docs/UI-BACKLOG.md): taken only with a release EMail makes anyway, as it says.
 

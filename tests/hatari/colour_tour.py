@@ -3,7 +3,7 @@
 # Copyright (C) 2026 AERA | Erez Yaary
 """Screenshots of EMail in colour, on an emulated Falcon (16 colours).
 
-Like select_test.py, with a flagged message full of quoted text: the
+Like ui_test.py's select part, with a flagged message full of quoted text: the
 inbox (flag, unread rows, dates) and that message open (header labels,
 quotes by depth). Pictures in WORKDIR/shots.
 

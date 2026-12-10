@@ -140,11 +140,14 @@ In `net_test.py` EMail logs in to Dovecot, mirrors the inbox, opens a
 Hebrew message and sends a Hebrew reply; the test checks the reply and its copy in Sent on the server.
 `disk_test.py` counts each job's file opens and lookups from Hatari's GEMDOS trace and fails above its
 budget (the AERA guidelines, 6.5), and cuts a folder's file short to see the message fetched again.
-`select_test.py`, `rename_test.py`, `drag_test.py` (messages dragged onto a folder), `tip_test.py` (a
-tooltip over a name, subject or folder cut short, none where it fits), `find_test.py` (Find on disk as
-you type, Esc, Search server for a word in a body, Undo and Ctrl+F to leave), `esc_test.py`
-(Undo cancels every dialog, Esc empties a field and cancels a dialog without one and every alert), `field_test.py` (more typed into a field than it shows, and
-all of it kept: the AERA guidelines, 5.4) and `colour_tour.py` run the same way. `font_test.py` chooses the
+`ui_test.py` runs the interface's checks in one boot of the trace build (`make build/trace/email.prg`
+first), one part after another: Find (on disk as you type, Esc, Search server for a word in a body, Undo
+and Ctrl+F to leave); tooltips over a name, subject or folder cut short, none where it fits; Esc and Undo
+(Undo cancels every dialog, Esc empties a field and cancels a dialog without one and every alert); what
+the panes draw while scrolling and choosing (as `scroll_test.py`, which stays for a run on its own, with
+`AERA_FONT`); two messages selected and moved; a folder renamed; more typed into each field than it shows,
+and all of it kept (the AERA guidelines, 5.4); and Esc while a message is being written. `drag_test.py`
+(messages dragged onto a folder) and `colour_tour.py` run the same way. `font_test.py` chooses the
 first GDOS font in Options > Font, checks the windows redraw in it and that it is saved, then starts EMail
 again in it and reads a Hebrew message from disk; under NVDI it needs NVDI (`AERA_WITH_NVDI=1`,
 `common/tools/machines.py`), and without a GDOS it checks the restart in the system font. EMail's tests run EMail alone (the AERA guidelines, 1.2): no other AERA
