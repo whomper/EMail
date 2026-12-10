@@ -889,7 +889,8 @@ The protocol log is switched on and off in the Options menu alone
 **The picture viewer.** A click on a JPEG, PNG or GIF attachment, or
 **View...** in its right-click menu, shows the picture in a plain window
 in the middle of the screen, its name and size in the title: at its own
-size, or made smaller to fit the screen with its shape kept. Its rows
+size, or made smaller to fit the screen with its shape kept, the title
+then saying how much ("photo.jpg  2048 x 1536 (shown at 30%)"). Its rows
 appear as they are made, with the blue line along the window's foot; Esc
 or Undo stops a picture still being made. Right-click the picture for
 **Save to disk...**; **Save attachment** in the File menu and ^S save it

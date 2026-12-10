@@ -300,7 +300,13 @@ void viewer_open(short i)
 	w_view.resized = resized;
 	w_view.top = 0;
 	w_view.total = 0;
-	snprintf(w_view.title, sizeof(w_view.title), " %.60s  %ld x %ld ", name, (long)pv->fw, (long)pv->fh);
+	/* its own size, and the size shown when made smaller (decided 10 Dec 2026):
+	   " photo.jpg  2048 x 1536 (shown at 30%) " */
+	if (pv->w < pv->fw)
+		snprintf(w_view.title, sizeof(w_view.title), " %.50s  %ld x %ld (shown at %ld%%) ", name, (long)pv->fw,
+			 (long)pv->fh, ((long)pv->w * 100 + pv->fw / 2) / pv->fw);
+	else
+		snprintf(w_view.title, sizeof(w_view.title), " %.60s  %ld x %ld ", name, (long)pv->fw, (long)pv->fh);
 	w_view.info[0] = 0;
 	/* the window round the picture, in the middle of the screen */
 	wind_calc(0, VKIND, 0, 0, pv->w, pv->h, &x, &y, &ww, &wh);	/* WC_BORDER */
