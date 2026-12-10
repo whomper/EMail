@@ -16,7 +16,9 @@ STE, TT or Falcon, a FireBee or a CT60/CT63 Falcon, in a GEM program that feels 
 - **Works with the other AERA programs.** People by name from EContact, invitations straight into ECal, PDFs in EPDF, links in EWeb and back to the same message.
 - **Hebrew, right to left.** Hebrew mail shown as it should be, typed on the Israeli keyboard on F10, in vector fonts through NVDI.
 
-![EMail on a Falcon in 256 colours: folders, the inbox and a message with its quoted reply in colour](docs/screenshot.png)
+![EMail on a Falcon in 256 colours: folders, the inbox and a message in the preview pane with its four photos as attachments](docs/pane.png)
+
+More: [a message in a window of its own](docs/window.png) and [the main window with a quoted reply in colour](docs/main.png).
 
 ## Getting started
 
