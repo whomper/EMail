@@ -477,4 +477,9 @@ dist: all help
 clean:
 	rm -rf $(OBJDIR) binary dist
 
-.PHONY: help all icons dist test itest cftest clean fuzz FORCE
+# the showcase pictures (guidelines 1.5): Falcon-4:256, TOS 4.04, NVDI;
+# the palette PNGs in build/shots/shots/*-pal.png
+shots: binary/email.prg
+	AERA_WITH_NVDI=1 AERA_NVDI_ON=Falcon,TT python3 tests/hatari/screenshots.py $(OBJDIR)/shots Falcon-4:256
+
+.PHONY: help all icons dist test itest cftest clean fuzz shots FORCE

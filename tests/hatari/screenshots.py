@@ -1,13 +1,21 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-or-later
 # Copyright (C) 2026 AERA | Erez Yaary
-"""The screenshots in docs/, on an emulated Falcon in 256 colours (the owner,
-28 Oct 2026: the family's pictures in 256 colours).
+"""The showcase pictures (guidelines 1.5, decided 10 Dec 2026): on the
+reference configuration, Falcon-4:256 with TOS 4.04 and NVDI, 640 x 480 in
+256 colours, saved as palette PNGs. `make shots` runs it (AERA_WITH_NVDI=1).
 
-An inbox of everyday English mail (the Hebrew test messages stay with the
-tests), the time zone Europe/London, a few folders. Saves the main window
-with a message open and Settings > Connection to
-WORKDIR/shots; copy the ones that look right into docs/.
+An inbox of everyday English mail made for the pictures (names made up;
+the Hebrew test messages stay with the tests), the time zone
+Europe/London, a few folders. Saves to WORKDIR/shots:
+  s1-read     the main window, the meetup reply open: quotes in their
+              colours, the list's unread and flagged rows;
+  s4-pane     the photos from a show in the message pane: its links, the
+              quoted reply, the attachments listed;
+  s3-window   the same message in its own window, the whole screen;
+  s2-settings Settings > Connection (for the help file, not the README).
+WORKDIR/shots/*-pal.png are the palette PNGs; copy the ones that look
+right into docs/.
 
     screenshots.py WORKDIR [MACHINE]     (needs Xvfb, xdotool, dovecot)
 """
@@ -25,7 +33,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.normpath(os.path.join(HERE, "..", ".."))
 IMAP, SMTP = 10143, 10025
 
-work, machine, more = rig.cli("Falcon:256")
+work, machine, more = rig.cli("Falcon-4:256")
 os.makedirs(work, exist_ok=True)
 srv = os.path.join(work, "srv")
 hd = os.path.join(work, "hd")
@@ -58,6 +66,28 @@ def plain(frm, subject, date, body):
             "Content-Type: text/plain; charset=us-ascii\r\n\r\n%s" % (frm, subject, date, body)).encode()
 
 
+def with_files(frm, subject, date, body, names):
+    parts = "".join("--b1\r\nContent-Type: image/jpeg; name=%s\r\nContent-Disposition: attachment; filename=%s\r\n"
+                    "Content-Transfer-Encoding: base64\r\n\r\n%s\r\n" % (n, n, "/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAA" * k)
+                    for k, n in names)
+    return ("From: %s\r\nTo: Dana <dana@test.local>\r\nSubject: %s\r\nDate: %s\r\nMIME-Version: 1.0\r\n"
+            "Content-Type: multipart/mixed; boundary=b1\r\n\r\n--b1\r\nContent-Type: text/plain; charset=us-ascii\r\n\r\n"
+            "%s\r\n%s--b1--\r\n" % (frm, subject, date, body, parts)).encode()
+
+
+SHOW = ("Hi Dana,\r\n\r\n"
+        "Here are a few photos from Saturday's show in the town hall. The Falcon with the DSP demo "
+        "drew a crowd all afternoon, and the STE jukebox ran for six hours without a hiccup.\r\n\r\n"
+        "The club's write-up is at https://club.example.org/show-2026 and the video of the demo is "
+        "on https://video.example.org/falcon-dsp.\r\n\r\n"
+        "Next meeting: Thursday 15 October, 7 pm, same room. Bring a disk of your favourite demos "
+        "and we'll make a club compilation.\r\n\r\n"
+        "On Thu, Dana wrote:\r\n"
+        "> Did you get any good shots of the stand?\r\n"
+        "> I'd love one of the Falcon with the big screen.\r\n\r\n"
+        "Cheers,\r\nTom\r\n")
+
+
 def with_file(frm, subject, date, body, name):
     return ("From: %s\r\nTo: Dana <dana@test.local>\r\nSubject: %s\r\nDate: %s\r\nMIME-Version: 1.0\r\n"
             "Content-Type: multipart/mixed; boundary=b1\r\n\r\n--b1\r\nContent-Type: text/plain\r\n\r\n%s\r\n"
@@ -79,8 +109,9 @@ MAIL = [
                        "Thu, 08 Oct 2026 08:00:00 +0100", "This week: the STE turns 37.\r\n")),
     ("()", plain("Mike Turner <mike@example.com>", "Lunch on Friday?",
                  "Thu, 08 Oct 2026 12:20:00 +0100", "Are you free on Friday at one?\r\n")),
-    ("()", with_file("Tom Baker <tom@example.co.uk>", "Photos from the show",
-                     "Fri, 09 Oct 2026 10:15:00 +0100", "A few photos from Saturday.", "STAND.JPG")),
+    ("()", with_files("Tom Baker <tom@example.co.uk>", "Photos from the show",
+                      "Fri, 09 Oct 2026 10:15:00 +0100", SHOW,
+                      [(900, "STAND.JPG"), (700, "DSP_DEMO.JPG"), (1100, "CROWD.JPG"), (500, "JUKEBOX.JPG")])),
     ("(\\Flagged)", plain("Sarah Miller <sarah@example.org>", "Re: Falcon meetup",
                           "Fri, 09 Oct 2026 18:20:00 +0100",
                           "Sounds good, see you on Sunday!\r\n\r\nOn Fri, Dana wrote:\r\n"
@@ -128,6 +159,20 @@ try:
     r.move(630, 470)                     # the pointer out of the picture's way
     time.sleep(1)
     r.shot("s1-read")
+    # the photos' message (the second row) in the message pane
+    r.click(330, 124)
+    time.sleep(12)
+    r.move(632, 475)
+    time.sleep(1)
+    r.shot("s4-pane")
+    # and in its own window, the whole screen
+    r.click(330, 124, double=True)
+    time.sleep(12)
+    r.move(632, 475)
+    time.sleep(1)
+    r.shot("s3-window")
+    r.ctrl("u")                          # closed: the main window again
+    time.sleep(3)
     r.click(340, 8)                      # Options
     time.sleep(0.5)
     r.click(348, 40)                     # Settings...
@@ -137,6 +182,11 @@ try:
     r.shot("s2-settings")
     r.key(K["ESC"])                      # Cancel
     time.sleep(2)
+    # palette PNGs: 256 colours at most, as on the screen
+    from PIL import Image
+    for name in ("s1-read", "s4-pane", "s3-window", "s2-settings"):
+        im = Image.open(os.path.join(shots, name + ".png")).convert("RGB")
+        im.quantize(colors=256, method=Image.Quantize.MAXCOVERAGE).save(os.path.join(shots, name + "-pal.png"), optimize=True)
     ok = True
 finally:
     r.stop()
