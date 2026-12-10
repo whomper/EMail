@@ -74,17 +74,20 @@ OBJS0   := $(OBJDIR)/crt0.o $(OBJDIR)/sting_s.o $(OBJDIR)/nf.o $(OBJDIR)/pad_nf.
 # 2.21's pads (the syncs of 17 Nov 2026 moved nearly every function): after
 # each object, code, read-only data, data and BSS in bytes, so everything
 # outside the files the syncs changed is at 2.20's places modulo 256, as
-# common/tools/profpad.py found them against 2.20's build. Each is
+# common/tools/profpad.py found them against 2.20's build (2.44: refitted
+# against 2.43's for the picture viewer, keep_build after build.o for
+# libgcc's code and the program's end). Each is
 # common/atari/codepad.S, its symbols kept with -u
-KEEP := nf:194:0:0:0 pad_nf:0:0:252:0 util:194:183:0:0 conn:192:0:0:0 pad_conn:122:0:0:84 smtp:192:0:252:0 ovl:138:0:0:0 \
+KEEP := nf:194:0:0:0 pad_nf:0:0:252:0 util:194:183:0:0 conn:192:0:0:0 pad_conn:122:0:0:84 smtp:192:0:252:0 ovl:168:0:0:0 \
 	tos:60:0:4:0 net_tos:60:0:0:0 gem:122:0:254:252 crash:194:0:0:0 bigbuf:66:0:250:2 text:228:0:0:238 find:234:0:0:222 \
 	dialogs:132:0:0:50 av:218:0:0:252 aboutbox:160:0:252:0 iconify:0:232:0:234 dd:0:0:0:12 field:152:0:0:0 pad_main:132:0:0:0 \
-	draw:154:0:254:0 tooltip:22:0:0:0 aboutline:66:0:246:154 win:66:0:0:236 list:20:0:0:0 editor:244:0:0:248 people_ask:200:0:0:240 \
-	dialog:140:0:0:232 compose:140:0:0:142 notify:0:0:0:66 mbar:0:0:248:0 main:52:0:0:0 reader:0:0:228:0 about:208:0:0:0 \
-	folders:0:0:248:4 sting_s:0:0:92:0 charset:170:0:0:0 mime:172:0:0:0 imap:174:0:0:0 pop3:152:0:0:0 store:22:0:0:0 mail:48:0:0:252 \
+	draw:154:0:254:0 tooltip:22:0:0:0 aboutline:66:0:246:154 win:252:0:0:236 list:20:0:0:0 editor:244:0:0:248 people_ask:200:0:0:240 \
+	dialog:140:0:0:232 compose:140:0:0:142 notify:0:0:0:66 mbar:0:0:248:0 main:138:0:0:0 reader:228:244:228:0 about:208:0:0:0 \
+	folders:0:0:248:4 sting_s:0:38:90:0 charset:170:0:0:0 mime:172:0:0:0 imap:174:0:0:0 pop3:152:0:0:0 store:22:0:0:0 mail:48:0:0:252 \
 	arrowed:202:0:0:0 help:220:0:0:0 print:186:0:102:152 crash_s:0:0:0:176 libc:62:0:252:0 popup:230:0:0:0 dsp_ovl:60:0:0:0 \
 	theme:34:0:0:0 dirlist:36:0:200:162 etheme:0:0:0:244 alert:190:0:0:0 pad_ovl:94:0:0:240 bell:240:0:0:8 filepick:168:0:0:0 \
-	winset:84:0:0:0 fsel:8:0:0:0 gem_emu:212:0:0:232 panebar:226:0:0:0 hebkey:12:0:0:0 xlate:114:184:0:198 textsel:0:0:0:244
+	winset:84:0:0:0 fsel:8:0:0:0 gem_emu:212:0:0:232 panebar:226:0:0:0 hebkey:12:0:0:0 xlate:114:184:0:198 textsel:0:0:0:244 \
+	pvimp:0:76:0:0 build:114:0:0:38
 kp_obj   = $(word 1,$(subst :, ,$(1)))
 kp_size  = $(word $(2),$(subst :, ,$(1)))
 OBJS    := $(foreach o,$(OBJS0),$(o) $(foreach k,$(KEEP),$(if $(filter $(OBJDIR)/$(call kp_obj,$(k)).o,$(o)),$(OBJDIR)/keep_$(call kp_obj,$(k)).o)))
@@ -141,8 +144,8 @@ FORCE:
 $(OBJDIR)/build.o: $(OBJDIR)/build.c
 	$(CC) $(CFLAGS) -c -o $@ $<
 
-$(OBJDIR)/mail.elf: $(OBJS) $(OBJDIR)/build.o common/atari/link.ld
-	$(CC) $(LDFLAGS) -Wl,--gc-sections $(PADS) -Wl,-Map,$@.map -o $@ $(OBJS) $(OBJDIR)/build.o -lgcc
+$(OBJDIR)/mail.elf: $(OBJS) $(OBJDIR)/build.o $(OBJDIR)/keep_build.o common/atari/link.ld
+	$(CC) $(LDFLAGS) -Wl,--gc-sections $(PADS) -Wl,-Map,$@.map -o $@ $(OBJS) $(OBJDIR)/build.o $(OBJDIR)/keep_build.o -lgcc
 
 # EMAILPIC.OVL, the picture viewer's decoders (ui/pvovl.h, pvovl/head.c;
 # decided 10 Dec 2026): common's pic.c with TJpgDec, jpegdc, png.c and
@@ -154,7 +157,7 @@ $(OBJDIR)/mail.elf: $(OBJS) $(OBJDIR)/build.o common/atari/link.ld
 # it is resident. No libgcc: its 68000 __divsi3 calls with bsr.l, a 68020
 # instruction; pvovl/arith.c has the 68000's own
 PDIR    := $(OBJDIR)/pvovl
-POBJ    := head pic png inflate tjpgd jpegdc gif lzw tcpix quant dspjpeg picview scrpens picpens arith
+POBJ    := head pic png inflate tjpgd jpegdc gif lzw tcpix quant dspjpeg picview scrpens picpens vdi arith
 PCF     := -Ipvovl/include -Icommon/third_party/tjpgd -Icommon/third_party/nsgif/include \
 	   -Icommon/third_party/nsgif/src -DPIC_TJPGD_DSP
 PLDFLAGS := -nostdlib -static -no-pie -Wl,--emit-relocs -Wl,-T,pvovl/ovl.ld -Wl,--gc-sections \
@@ -164,6 +167,8 @@ $(PDIR) $(PDIR)-cf:
 $(PDIR)/head.o: pvovl/head.c $(HDRS) | $(PDIR)
 	$(CC) $(CFLAGS) $(PCF) -c -o $@ $<
 $(PDIR)/picview.o: ui/picview.c ui/picview.h ui/pvovl.h $(HDRS) | $(PDIR)
+	$(CC) $(CFLAGS) $(PCF) -c -o $@ $<
+$(PDIR)/vdi.o: pvovl/vdi.c $(HDRS) | $(PDIR)
 	$(CC) $(CFLAGS) $(PCF) -c -o $@ $<
 $(PDIR)/arith.o: pvovl/arith.c | $(PDIR)
 	$(CC) $(CFLAGS) -c -o $@ $<
@@ -182,7 +187,7 @@ $(PDIR)/pvovl.elf: $(addprefix $(PDIR)/,$(addsuffix .o,$(POBJ))) pvovl/ovl.ld
 # its ColdFire build for the FireBee package: -mcpu=5475, no DSP, common's
 # ll64.c for the 64-bit helpers. One list of imports for both (mkovl.py),
 # so both programs link the same pvimp.c
-PCOBJ   := head pic png inflate tjpgd jpegdc gif lzw tcpix quant picview scrpens picpens ll64
+PCOBJ   := head pic png inflate tjpgd jpegdc gif lzw tcpix quant picview scrpens picpens vdi ll64
 PCCF    := $(subst -m68000,-mcpu=5475,$(CFLAGS)) $(subst -DPIC_TJPGD_DSP,,$(PCF))
 $(PDIR)-cf/picview.o: ui/picview.c ui/picview.h ui/pvovl.h $(HDRS) | $(PDIR)-cf
 	$(CC) $(PCCF) -c -o $@ $<
@@ -290,7 +295,7 @@ $(OBJDIR)/speed/email.prg: FORCE
 	python3 common/tools/profpad.py --ship $(OBJDIR)/mail.elf --out $(OBJDIR)/speed/mail.elf \
 		--cpu=-m68000 --dir $(OBJDIR)/speed/pads \
 		$(foreach o,$(PROFOBJ),--exclude $(OBJDIR)/$(o).o --exclude $(OBJDIR)/speed/$(o).o) \
-		-- $(CC) $(LDFLAGS) -Wl,--gc-sections $(PADS) $(TIMED) $(OBJDIR)/build.o -lgcc
+		-- $(CC) $(LDFLAGS) -Wl,--gc-sections $(PADS) $(TIMED) $(OBJDIR)/build.o $(OBJDIR)/keep_build.o -lgcc
 	PRGFLAGS=7 python3 common/tools/elf2tos.py $(OBJDIR)/speed/mail.elf $@
 $(OBJDIR)/speed/emailchk.acc: FORCE
 	$(MAKE) OBJDIR=$(OBJDIR)/speed/chk APPCF= TRACECF="-ffunction-sections -fdata-sections -DAES_PROFILE=20" \

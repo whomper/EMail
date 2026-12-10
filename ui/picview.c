@@ -204,11 +204,14 @@ void picview_draw(PICVIEW *v, const GRECT *clip)
 	if (v->bars & 2)
 		pb_draw(&v->hb, &c);
 	if (v->bars == 3) {
+		/* the corner between the bars: their ground (pb_corner would keep
+		   one more of panebar's functions in a program that has none) */
 		k.x = v->vb.r.x;
 		k.y = v->hb.r.y;
 		k.w = v->vb.r.w;
 		k.h = v->hb.r.h;
-		pb_corner(&k, &c);
+		if (cut(&k, &c))
+			fill(&k, pen[P_PANEL]);
 	}
 }
 
