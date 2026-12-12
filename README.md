@@ -33,12 +33,13 @@ Download `EMAIL-x.y.zip` from the **[latest release](https://github.com/whomper/
 | File | What it is |
 |---|---|
 | `EMAIL.PRG` | the program |
+| `EMAILPIC.OVL` | the picture viewer: JPEG, PNG and GIF attachments shown in a window |
 | `EMAIL.HYP`, `EMAIL.REF` | the user guide, opened by the Help key |
 | `TLS.OVL`, `TLS060.OVL`, `CACERT.PEM`, `ROOTS.DAT` | a Direct connection: TLS (`TLS060.OVL` for a CT60 or CT63) and the root certificates |
 | `EMAILCHK.ACC` | EMail check, the new-mail accessory (optional; 2 MB or more) |
 | `EMAIL.RSC`, `EMAILNV.RSC`, `*.ICN` | the desktop icon ([which one](docs/GUIDE.md#the-desktop-icon)) |
 
-1. Copy `EMAIL.PRG`, `EMAIL.HYP` and `EMAIL.REF` to a folder of their own, such as `C:\EMAIL\`.
+1. Copy `EMAIL.PRG`, `EMAILPIC.OVL`, `EMAIL.HYP` and `EMAIL.REF` to a folder of their own, such as `C:\EMAIL\`.
 2. Set up the [AERA Gateway](https://github.com/whomper/AERA-Gateway). Or, on a TT, Falcon, FireBee or
    CT60/CT63, copy the TLS files beside `EMAIL.PRG` and switch on **Options > Direct connection**.
 3. Start EMail and fill in your account in **Options > Accounts**. Gmail, iCloud, Yahoo and Fastmail need
