@@ -50,6 +50,8 @@ its own keeps it all together. Here it is `C:\EMAIL\`:
 ```
 C:\EMAIL\EMAIL.PRG      the program
 C:\EMAIL\TLS.OVL       the encryption for a Direct connection (TT, Falcon, FireBee)
+C:\EMAIL\TLS060.OVL    the same for a 68060 (a CT60 or CT63)
+C:\EMAIL\EMAILPIC.OVL  the picture viewer (JPEG, PNG and GIF attachments)
 C:\EMAIL\EMAIL.INF      settings and accounts (each setting has a note above it)
 C:\EMAIL\EMAIL.KEY      the key the passwords in EMAIL.INF are encrypted with
 C:\EMAIL\ADDRESS.TXT   the addresses you wrote to (Ctrl+B without EContact)
@@ -86,9 +88,10 @@ shows that list at any time.
 
 ## Updating
 
-Copy the new release's files over the old ones: `EMAIL.PRG`, `EMAIL.HYP`
-and `EMAIL.REF`, and for a Direct connection `TLS.OVL`, `CACERT.PEM` and
-`ROOTS.DAT`. Coming from 1.55 or before on an ST, delete `EMAILST.PRG`:
+Copy the new release's files over the old ones: `EMAIL.PRG`,
+`EMAILPIC.OVL`, `EMAIL.HYP` and `EMAIL.REF`, `EMAILCHK.ACC` if you use
+it, and for a Direct connection `TLS.OVL` (with `TLS060.OVL` on a 68060),
+`CACERT.PEM` and `ROOTS.DAT`. Coming from 1.55 or before on an ST, delete `EMAILST.PRG`:
 `EMAIL.PRG` is for every Atari now, and reads the same `EMAIL.INF` and
 folders.
 `EMAIL.INF`, `EMAIL.KEY` and your mail stay as they are. Keep EMAIL.KEY
@@ -234,7 +237,8 @@ A Direct connection needs:
 - `TLS.OVL` next to `EMAIL.PRG`, from the release: the encryption
   (BearSSL, and the DSP's part), about 140 KB, the same file for every
   AERA program (the FireBee package's is the same, built for its
-  ColdFire). EMail loads it when you switch the Direct connection on,
+  ColdFire). On a 68060 (a CT60 or CT63) EMail loads `TLS060.OVL`, its
+  68060 build, when it is beside `EMAIL.PRG`, else `TLS.OVL`. EMail loads it when you switch the Direct connection on,
   and says at once if it is missing or doesn't suit
 - 4 MB of memory or more (1 MB is not enough for TLS next to your mail)
 - `CACERT.PEM` and `ROOTS.DAT` next to `EMAIL.PRG`, both in the
@@ -273,9 +277,9 @@ never sends a password over an unencrypted connection in a Direct connection.
 Connecting takes a few seconds on a 50 MHz Falcon; after that mail comes
 in at 15 to 25 KB/s (the 68030 decrypts every byte; through the Gateway it is
 about 37 KB/s), which is plenty for text.
-About > shows how the current connection is made (Direct, with TLS.OVL's
-version and the DSP when it checks the signatures, or Gateway), and the
-protocol log records the cipher, the timings and TLS.OVL's loading.
+The About box shows how the connection is made (Direct or Gateway), and
+the protocol log records the cipher, the timings, TLS.OVL's loading and
+version, and whether the DSP checks the signatures.
 
 EMail first offers the server only ChaCha20-Poly1305, which the 68030
 decrypts twice as fast as AES-GCM; a server that refuses gets every
@@ -316,7 +320,8 @@ EMail's main window has three panes, like a modern mail program:
   closes first, as for EWeb). A calendar invitation
   shows as `» Invitation:` and its title: double-click it to add it to
   ECal (see From other programs). A message sent as both plain text
-  and HTML, as most are, is shown from its HTML, as text: its links
+  and HTML, as most are, is shown from its HTML, as text (what the sender
+hid, usually filler for the inbox's preview line, is left out): its links
   by their names, a quoted reply's lines with `>` before them, and a
   picture by its words (a picture that is a link, such as "Shop now",
   can be clicked). Quoted lines are coloured by how deep they are quoted (light
@@ -339,9 +344,11 @@ editor's place and the font are all kept in `EMAIL.INF` for next time.
 
 Click a message to read it. Up and Down move through the list, and the
 message comes up once you stop: held down, they go through the list
-without opening each message on the way. Return moves the keyboard to
-the message. In the message pane Space and
-Backspace page down and up. Closing the main window quits EMail.
+without opening each message on the way; Shift+Up and Shift+Down move
+a page, Clr Home goes to the first message and Shift+Clr Home to the
+last. Return opens the message in its own window. In the message pane
+Up and Down scroll a line, Shift+Up and Shift+Down, Space and Backspace
+a page, and Clr Home and Shift+Clr Home go to its start and end. Closing the main window quits EMail.
 
 A name or subject too long for its column, and a folder's name too long
 for the folder pane, are cut short; rest the mouse on one and a tooltip
@@ -354,7 +361,8 @@ inboxes under it ("3 new"). Mail is still checked while it is iconified.
 
 **Big folders.** EMail loads a folder 100 messages at a time, newest
 first (Options > Settings changes how many). When there are older ones,
-the last line of the list says **Load 100 more**: click it, or move onto
+the last line of the list says **Load 100 more** (with how many older
+ones are on the server, or on disk): click it, or move onto
 it with Down and press Return. Only what you load is mirrored, so a Sent
 folder with thousands of messages opens as quickly as a small one.
 
@@ -382,9 +390,9 @@ what kind of font it is (bitmap, Speedo, TrueType, Type 1) and a sample
 below. The system font comes in two sizes (8×8 and 8×16); with a GDOS
 such as NVDI or SpeedoGDOS its fonts are listed too. EMail lays text out
 in character cells, so it needs a monospaced font: only those are
-listed. The first time, EMail measures each font to find them ("Looking
-for fixed-width fonts" on the status line; it can take a while with many
-vector fonts) and keeps the answers in EMAIL.FNT, so the selector opens
+listed. The first time, EMail measures each font to find them (the
+selector says "Measuring the new fonts: 3 of 40..."; it can take a while
+with many vector fonts) and keeps the answers in EMAIL.FNT, so the selector opens
 quickly afterwards and only new fonts are measured. Delete EMAIL.FNT to
 measure them all again. Menus and dialogs keep the system font.
 
@@ -394,16 +402,17 @@ A vector font (Speedo, TrueType, Type 1) is asked through NVDI 5 for
 its Hebrew letters by Unicode, as FreeMono and Liberation Mono have
 them; the line "Type:" says "Hebrew from the font". A vector font
 without Hebrew (Bitstream's Speedo fonts), or any vector font without
-NVDI 5, says "Hebrew in the system font": the letters are then drawn in the system
-font, in the same cells.
+NVDI 5, says "system font's Hebrew" (or "system Hebrew (no NVDI 5)"): the
+letters are then drawn in the system font, in the same cells.
 
-**About EMail** (first menu) shows the version, how EMail is connected
-and the memory it runs in. EMail loads itself and keeps its data in TT
-RAM (the fast RAM of a TT, or of a Falcon with an accelerator card)
-whenever the machine has some: faster, and more room than ST RAM. The
-About box says "Running in TT RAM", or "Running in ST RAM (TT RAM not
-used)" when the program file's TT RAM flags were switched off. It also
-names the connection: Gateway, or Direct with TLS.OVL's version (and DSP).
+**About EMail** (first menu) shows the version and three lines: the
+network stack, Gateway or Direct, and whether EMail is online, ready or
+offline; how many accounts and unread messages there are; and the memory
+EMail runs in ("TT RAM", "ST RAM" or "TT and ST RAM") with how much is
+free. EMail loads itself and keeps its data in TT RAM (the fast RAM of a
+TT, or of a Falcon with an accelerator card) whenever the machine has
+some: faster, and more room than ST RAM; it says "ST RAM" there when the
+program file's TT RAM flags were switched off.
 
 ## Finding messages
 
@@ -474,7 +483,8 @@ your text...
 - **Shift+Ctrl+D sends now,** straight from memory, with anything
   already waiting in the Outbox; the disk is used only when the message
   can't go, and then it waits in the Outbox. Ctrl+S (Message > Put in
-  Outbox) keeps it for later; it goes out with the next Check mail.
+  Outbox) keeps it for later; it goes out with the next Check mail, or
+  at once with **File > Send Outbox**.
   Closing the window asks whether to keep the message in the Outbox.
 
 Replies quote the original and keep the thread together (In-Reply-To and
@@ -528,6 +538,12 @@ file selector, and keeps it as BROWSER= in EMAIL.INF. A link longer
 than a command line can carry goes to EWeb as `LINK.HTM` in EMail's
 folder, a page that sends it on.
 
+**EPDF** opens the PDF documents you choose to open. EMail finds
+`EPDF.PRG` next to itself; elsewhere it asks once ("Where is EPDF
+(EPDF.PRG)?") and keeps it as EPDF= in EMAIL.INF. On plain TOS it asks
+first, "EPDF isn't running. EMail can close and start EPDF on this
+document.", with **Cancel** and **Start EPDF**.
+
 **mail** in EContact opens a new message to the
 person or group you chose. Any program, or a desktop such as Thing,
 jinnee or Gemini, can do the same with the AV protocol's VA_START:
@@ -568,7 +584,7 @@ Atari.
 It reads EMail's own settings, so there is nothing to set up twice: the
 accounts and passwords in `EMAIL.INF`, the Direct connection or the
 gateway, and the time between checks, "Check for new mail every ...
-minutes" in Options > Settings > Mail (CHECK= in `EMAIL.INF`; when it is
+min" in Options > Settings > Mail (CHECK= in `EMAIL.INF`; when it is
 0, the accessory doesn't check on its own either). It changes nothing of
 EMail's, here or on the server: nothing is downloaded or marked read.
 
@@ -672,7 +688,14 @@ goes: "Sending to the Gateway...", "The Gateway is translating...",
 
 With Translate off EMail never contacts the translation service. If the
 Gateway doesn't answer, EMail says so once and shows the message as it
-came.
+came. If the Gateway refuses, the alert gives its reason.
+
+Just after its languages have changed, the Gateway takes a while to load
+them. EMail then waits without an alert: the status line says
+"Translating: the Gateway is loading its languages...", EMail asks again
+every 3 seconds for up to a minute, and Esc or Undo stops the wait. Only
+after the minute does an alert say the Gateway is still loading its
+languages and that nothing was translated; try again a little later.
 
 ### Languages
 
@@ -689,7 +712,7 @@ After OK the Gateway installs and removes them, which takes minutes. The
 status line shows how far it is, and you can go on working. Until it
 says "Languages installed", the list has the languages the Gateway had
 before. If a message is in a language the Gateway hasn't got, EMail
-says so and sends you to **Settings > Languages**.
+says so and sends you to **Settings > Connection > Languages...**.
 
 ## Keys
 
@@ -711,12 +734,18 @@ says so and sends you to **Settings > Languages**.
 | Esc          | empty a field; stop        | Shift+Ctrl+S | show or hide the folders |
 | Insert       | the menu of what's chosen  | Ctrl+P       | print                   |
 | Shift+click  | add/remove one message     | Right button | what you can do there   |
-| Control+click| select a range             |              |                         |
+| Control+click| select a range             | Shift+Return | search the server (Find) |
 
 The keys are the AERA programs' own (Ctrl+S saves, Ctrl+U closes a
-window, Ctrl+W brings EMail's other window to the top, Ctrl+, opens the
+window, Ctrl+W brings the next of EMail's windows to the top, Ctrl+, opens the
 settings, Ctrl+F finds), with Mail's on the Mac for the rest. Closing the main window
 ends EMail. Without a help viewer, Help offers the list of keys.
+
+**EMAIL.INF** holds every setting, each with a note above it saying what
+it does; EMail writes it, so change the settings in EMail rather than in
+the file. The ones the dialogs don't show are CHECK= and BIGMSG= (above),
+BROWSER= and EPDF= (where EWeb and EPDF are), and the RESUME lines, the
+place EMail comes back to after EWeb (`EMAIL.PRG --resume`).
 
 **Insert opens the menu** that the right button opens, for what is
 chosen: the selected message or folder, the words chosen in the message,
@@ -839,7 +868,8 @@ EMail says printing needs one.
 
 **Offline** (Options > Work offline): EMail doesn't connect and doesn't
 check on its timer, and you can read everything already on disk. New
-messages wait in the Outbox. Switched off again, EMail checks at once and
+messages wait in the Outbox (File > Send Outbox sends them once you
+are online). Switched off again, EMail checks at once and
 then on its timer. The menu switches it for this session; whether EMail
 starts offline is the setting in Settings > Mail.
 
@@ -893,7 +923,7 @@ size, or made smaller to fit the screen with its shape kept, the title
 then saying how much ("photo.jpg  2048 x 1536 (shown at 30%)"). Its rows
 appear as they are made, with the blue line along the window's foot; Esc
 or Undo stops a picture still being made. Right-click the picture for
-**Save to disk...**; **Save attachment** in the File menu and ^S save it
+**Save to disk...**; **Save attachment...** in the File menu and ^S save it
 too. Esc, Undo, ^U or the closer close the window, and a click on
 another picture shows that one instead. Make the window smaller and bars
 let you move round the picture (the arrow keys and Clr Home too); make it
@@ -904,11 +934,16 @@ The pictures are shown by `EMAILPIC.OVL`, which sits beside `EMAIL.PRG`
 and is loaded only while a picture is shown, so EMail needs no more
 memory the rest of the time. Without it a click saves the picture, as
 before, after an alert saying it is missing. When there isn't the memory
-to show a picture (on a 1 MB ST, or a very large picture), an alert says
-so and offers **Save as...**, which saves it as a click did before.
+to show a picture (on a 1 MB ST, or a very large picture), the alert
+"Not enough memory to show the picture." offers **Save as...**, which
+saves it as a click did before.
 The attachment is written to
 `VIEW.TMP` in EMail's folder while its window is open; that file is taken
 away when it closes.
+
+**File > Save attachment...** saves the attachment of a message that
+has one; with several it asks for each, "Save the attachment NAME?",
+with **Save**, **Skip** and **Stop**.
 
 **Save the attachment as** is the file dialog every AERA program saves
 with: the drive and the folder at the top (the last folders in its
@@ -983,7 +1018,8 @@ again after you changed it elsewhere.
 
 **Folder > Folder pane** (Shift+Ctrl+S) hides the folder pane, so the
 message list and the message take the whole window, and shows it again;
-EMail remembers which.
+EMail remembers which. **Folder > Show folders** brings the main window
+to the top (from a message's own window, say).
 
 ## The desktop icon
 
@@ -1006,6 +1042,13 @@ NVDI's colours. For EmuTOS,
   up — can other network programs reach the Gateway? An answer that starts
   with "emailgate:" comes from the gateway, and says what it couldn't do
   (reach your provider, trust its certificate, or let your Atari in).
+- **"EMAILPIC.OVL doesn't suit this EMail"** or **"is damaged"**: copy
+  `EMAILPIC.OVL` from the same release as `EMAIL.PRG`. **"The picture
+  can't be shown: ..."** names why (it isn't a JPEG, PNG or GIF picture,
+  or can't be read); save the attachment instead. **"The picture
+  couldn't be saved"**: the disk is full or locked.
+- **"Not enough memory for the languages"**: close other programs and
+  open Languages... again.
 - **"TLS.OVL is missing"** (or doesn't suit): copy `TLS.OVL` from the
   release next to `EMAIL.PRG`, the one that came with it.
 - **Direct connection: "certificate not trusted"**: is CACERT.PEM next to
