@@ -42,8 +42,10 @@ screen can be read back:
    (VIEW shown, its size and where its JPEG was decoded) and closed, the
    seconds from the click to the picture made printed for the report.
 
-The clicks are placed for a 640x480 screen (Falcon, TT); the colours are
-read on 16 colours and more. Falcon-4 by default (the reference
+The clicks are placed for a 640x480 screen (Falcon, TT), the ST's 640x400
+mono one and its 640x200 (shown doubled); a 320-wide screen is skipped
+(EMail asks for one 640 wide). The colours are read on 16 colours and
+more. Falcon-4 by default (the reference
 configuration's machine; the memory case wants 4 MB).
 
     view_test.py WORKDIR [MACHINE]     (needs Xvfb, xdotool, dovecot, Pillow)
@@ -67,10 +69,14 @@ ROOT = os.path.normpath(os.path.join(HERE, "..", ".."))
 IMAP, SMTP = 10143, 10025
 
 work, machine, _ = rig.cli("Falcon-4")
-if machine.partition(":")[0] not in ("Falcon", "Falcon-4", "TT"):
-    print("SKIPPED: the whole test on %s: the clicks are placed for a 640x480 screen" % machine)
+SCREEN = rig.machines.Machine(machine, os.path.join(work, "hd")).screen
+SW, SH = {"mono": (640, 400), "med": (640, 200), "low": (320, 200), "ttlow": (320, 480)}.get(SCREEN, (640, 480))
+if SW < 640:
+    print("SKIPPED: the whole test on %s: EMail asks for a screen 640 wide (its alert at the start)" % machine)
     print("%s: 0 passed, 1 skipped" % os.path.basename(__file__))
     sys.exit(0)
+SY = 2 if SH == 200 else 1          # 640x200 is shown doubled: the clicks and shots in its lines x 2
+COLOURS = SCREEN not in ("mono", "med")     # dithered on 2 and 4 colours: the colours not read
 os.makedirs(work, exist_ok=True)
 srv = os.path.join(work, "srv")
 hd = os.path.join(work, "hd")
@@ -153,7 +159,8 @@ with open(os.path.join(hd, "email.inf"), "w", newline="") as f:
             "email=dana@test.local\r\nin=imap\r\nhost=127.0.0.1\r\nport=%d\r\nuser=dana\r\n"
             "pass=secret\r\nsmtphost=127.0.0.1\r\nsmtpport=%d\r\n" % (IMAP, SMTP))
 # the attachments' lines in the reader: a TT's window sits 10 pixels higher
-Y0 = int(os.environ.get("VIEW_ATTACH_Y", "314" if machine.startswith("TT") else "324"))
+Y0 = int(os.environ.get("VIEW_ATTACH_Y", "283" if SCREEN == "mono" else "292" if SCREEN == "med" else
+                        "314" if machine.startswith("TT") else "324"))
 
 
 def attach(k):
@@ -174,6 +181,12 @@ def check(what, good, detail=""):
     print("  %s %s%s" % ("ok  " if good else "FAIL", what, ("  (" + detail + ")") if detail else ""), flush=True)
     if not good:
         fails.append(what)
+
+
+def ccheck(what, good, detail=""):
+    """a colour read back: on 16 colours and more only"""
+    if COLOURS:
+        check(what, good, detail)
 
 
 def changed(a, b, box=None):
@@ -202,6 +215,12 @@ def wait_console(what, since, secs, pace=0.5):
 def opened(since):
     m = re.findall(r"VIEW open (-?\d+) (-?\d+) (-?\d+) (-?\d+)", console()[since:])
     return tuple(map(int, m[-1])) if m else None
+
+
+def shown(box):
+    """a box in the screen's lines as the shots and clicks have it"""
+    x, y, w, h = box
+    return (x, y * SY, w, h * SY)
 
 
 def near(c, want, tol=90):
@@ -233,7 +252,7 @@ def tmp_gone():
 r = rig.Rig(work, machine, serial=(fifo_out, fifo_in))
 try:
     r.settle(45, 240)                    # boot, log in, mirror the inbox
-    r.click(330, 108)                    # the newest: the pictures
+    r.click(330, 117 if SY == 2 else 108)    # the newest: the pictures
     time.sleep(12)
     before = r.shot("a0-read")
 
@@ -250,10 +269,10 @@ try:
         if box:
             x, y, w, h = box
             check("... 4:3, made smaller to fit the screen", w < 800 and abs(w * 3 - h * 4) <= 8 and
-                  x >= 0 and y >= 0 and x + w <= 640 and y + h <= 480, "%dx%d at %d,%d" % (w, h, x, y))
+                  x >= 0 and y >= 0 and x + w <= SW and y + h <= SH, "%dx%d at %d,%d" % (w, h, x, y))
             left, right = colour(shot, box, 0.25, 0.5), colour(shot, box, 0.75, 0.5)
-            check("... red on its left", near(left, RED), str(left))
-            check("... blue on its right", near(right, BLUE), str(right))
+            ccheck("... red on its left", near(left, RED), str(left))
+            ccheck("... blue on its right", near(right, BLUE), str(right))
         check("... VIEW.TMP while it is open", read("VIEW.TMP") == STAND)
         mark = len(console())
         r.key(K["ESC"])
@@ -263,7 +282,7 @@ try:
         after = r.shot("a2-closed")
         # the message as before, below the panes' heads (the click on the attachment
         # made the message pane the one in front: its head black, as it should)
-        rd = (232, 252, 600, 470)
+        rd = (232, Y0 - 72, 600, SH * SY - 10)
         check("... the reader as before", changed(before, after, rd) < 0.02,
               "%.1f%%" % (100 * changed(before, after, rd)))
 
@@ -280,11 +299,11 @@ try:
         box = opened(mark)
         check("View... in a picture's menu opens it (a progressive JPEG)", got and box is not None, str(box))
         if box:
-            x, y, w, h = box
-            check("... at its own size", (w, h) == (300, 200), "%dx%d" % (w, h))
+            check("... at its own size", box[2:] == (300, 200), "%dx%d" % box[2:])
+            x, y, w, h = shown(box)
             top, bottom = colour(shot, box, 0.5, 0.25), colour(shot, box, 0.5, 0.75)
-            check("... green above", near(top, GREEN), str(top))
-            check("... yellow below", near(bottom, YELLOW), str(bottom))
+            ccheck("... green above", near(top, GREEN), str(top))
+            ccheck("... yellow below", near(bottom, YELLOW), str(bottom))
             r.rclick(x + w // 2, y + h // 2)
             time.sleep(2)
             r.shot("b3-viewmenu")
@@ -313,8 +332,8 @@ try:
         check("a PNG opens", got and box is not None, str(box))
         if box:
             left, right = colour(shot, box, 0.25, 0.5), colour(shot, box, 0.75, 0.5)
-            check("... white where it is clear", near(left, WHITE, 40), str(left))
-            check("... magenta where it isn't", near(right, MAGENTA), str(right))
+            ccheck("... white where it is clear", near(left, WHITE, 40), str(left))
+            ccheck("... magenta where it isn't", near(right, MAGENTA), str(right))
         mark = len(console())
         r.click(*attach(3))
         got = wait_console("VIEW open", mark, 90)
@@ -329,7 +348,7 @@ try:
         check("... and given back with each window", console().count("VIEW ovl freed") >= 3)
         if box:
             c = colour(shot, box, 0.5, 0.5)
-            check("... cyan", near(c, CYAN), str(c))
+            ccheck("... cyan", near(c, CYAN), str(c))
             check("... one viewer window: the other closed first", console()[mark:].count("VIEW closed") == 1)
         mark = len(console())
         r.ctrl("u")
@@ -401,7 +420,7 @@ try:
         time.sleep(2)
 
     # 6: the corpus's pictures
-    r.click(330, 108)
+    r.click(330, 117 if SY == 2 else 108)
     time.sleep(3)
     r.key(K["HOME"], shift=True)                       # the Inbox's foot: 06-pictures.eml
     time.sleep(15)
