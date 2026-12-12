@@ -127,6 +127,13 @@ These come from AERA-Atari's repo template and are the same in every app's CLAUD
   short context and the decision. Findings: the information, your
   assessment and what to do, nothing more. Messages to the hub
   stay complete, with the evidence.
+  Write to the owner only when a milestone is reached (a release out, a
+  phase done, a body of work finished), an analysis has reached its
+  conclusion, or the owner has a decision to make; never intermediate
+  steps or progress ("started", "running", "patch sent to the hub",
+  "nothing needed from you"). A turn that reached none of these ends
+  without a message to the owner (decided 12 Dec 2026; AERA-Atari
+  494325fa, the guidelines' "Messages to the owner").
 - **Docs-only changes** (README, docs/, CLAUDE.md) take the short path
   (guidelines 1.2): push once they read right and `make help` still
   builds the help file with the version; no rigs, itest or real-TOS run.
