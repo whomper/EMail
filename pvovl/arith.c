@@ -13,13 +13,21 @@ unsigned long __umodsi3(unsigned long a, unsigned long b);
 long __divsi3(long a, long b);
 long __modsi3(long a, long b);
 
+/* mulu.w by hand: gcc makes (unsigned long)short * short into a call to
+   __mulsi3 itself, which recursed here until the stack ran out */
+static unsigned long mulu16(unsigned short x, unsigned short y)
+{
+	unsigned long r = x;
+	__asm__("mulu.w %1,%0" : "+d"(r) : "d"(y));
+	return r;
+}
+
 unsigned long __mulsi3(unsigned long a, unsigned long b)
 {
 	unsigned short al = (unsigned short)a, ah = (unsigned short)(a >> 16);
 	unsigned short bl = (unsigned short)b, bh = (unsigned short)(b >> 16);
-	unsigned long lo = (unsigned long)al * bl;
-	unsigned long mid = (unsigned long)ah * bl + (unsigned long)al * bh;
-	return lo + (mid << 16);
+	unsigned long mid = mulu16(ah, bl) + mulu16(al, bh);
+	return mulu16(al, bl) + (mid << 16);
 }
 
 static unsigned long udivmod(unsigned long n, unsigned long d, unsigned long *rem)
