@@ -133,7 +133,11 @@ These come from AERA-Atari's repo template and are the same in every app's CLAUD
   steps or progress ("started", "running", "patch sent to the hub",
   "nothing needed from you"). A turn that reached none of these ends
   without a message to the owner (decided 12 Dec 2026; AERA-Atari
-  494325fa, the guidelines' "Messages to the owner").
+  494325fa, the guidelines' "Messages to the owner"). A turn woken by a
+  background task, a rig's end, a monitor or another session's message
+  that reaches none of them ends with no text at all: no "still running",
+  "waiting for" or "nothing needs your decision" line, never the same
+  status line twice, no summary of what was checked (AERA-Atari a29aa2d6).
 - **Docs-only changes** (README, docs/, CLAUDE.md) take the short path
   (guidelines 1.2): push once they read right and `make help` still
   builds the help file with the version; no rigs, itest or real-TOS run.
