@@ -78,7 +78,8 @@ inf1 = os.path.join(work, "inf1", "email.inf")
 os.makedirs(os.path.dirname(inf1), exist_ok=True)
 with open(inf1, "w", newline="") as f:
     f.write("[options]\r\nnatfeats=1\r\n")
-w, rc = run("first", "until EMail 30;wait 20;shot", copy=[inf1])
+# (60 s: with NVDI and a second, ext2 disk, FreeMiNT takes 30 to 32 s to EMail's first line)
+w, rc = run("first", "until EMail 60;wait 20;shot", copy=[inf1])
 check("the first start runs", rc == 0)
 shot = os.path.join(w, "shots", "grab0001.png")
 check("its screenshot taken", os.path.exists(shot), shot)
@@ -91,7 +92,7 @@ inf = os.path.join(work, "email.inf")
 with open(inf, "w", newline="") as f:
     f.write("[options]\r\nnatfeats=1\r\n[account]\r\nname=Dana\r\nemail=dana@example.com\r\nin=pop3\r\n"
             "host=192.168.1.2\r\nport=110\r\nuser=dana\r\npass=secret\r\n")
-w, rc = run("account", "until EMail 30;wait 20;shot", copy=[inf])
+w, rc = run("account", "until EMail 60;wait 20;shot", copy=[inf])
 check("with an account it runs", rc == 0)
 shot = os.path.join(w, "shots", "grab0001.png")
 check("its screenshot taken", os.path.exists(shot), shot)
@@ -115,7 +116,7 @@ if os.path.exists(bubble) and os.path.exists(trace):
                 "in=pop3\r\nhost=192.168.1.2\r\nport=110\r\nuser=dana\r\npass=secret\r\n")
     keep = prg
     prg = trace
-    w, rc = run("bgemng", "until EMail 30;until NOTIFY 60;wait 20;shot", copy=[inf3, bubble],
+    w, rc = run("bgemng", "until EMail 60;until NOTIFY 60;wait 20;shot", copy=[inf3, bubble],
                 cnf=["setenv EMAIL_NOTIFY Two-new-messages", "run c:\\BUBBLE.PRG"])
     prg = keep
     log = open(os.path.join(w, "hatari.log"), errors="replace").read() if os.path.exists(
