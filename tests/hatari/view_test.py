@@ -513,6 +513,10 @@ try:
             r.proc.stdin.write(b"profile cycles 60\nc\n")
             r.proc.stdin.flush()
         r.click(*attach(k))
+        if PICS and k == 0:     # a measured message of a megabyte: its first picture
+            end = time.time() + 1500    # opens once the message is all on the Atari
+            while not wait_console("VIEW open", mark, 20) and time.time() < end:
+                r.click(*attach(k))
         if prof:
             # the overlay's place known once loaded: a break at its rows_close,
             # set now (a FIFO command starts the profile again: the decode and
