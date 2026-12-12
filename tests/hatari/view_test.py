@@ -107,6 +107,23 @@ shutil.rmtree(CORPUS, ignore_errors=True)
 for p in mkcorpus.write(CORPUS):
     if p.endswith("06-pictures.eml"):
         shutil.copy(p, os.path.join(MD, "new", "06-pictures.eml"))
+# VIEW_PICS=DIR (with VIEW_ONLY=corpus): case 6 with DIR's pictures (up to 8,
+# by name) in the corpus message's place, each one's "made in" for a
+# measurement; VIEW_OVL=FILE: that EMAILPIC.OVL in binary/'s place
+PICS = os.environ.get("VIEW_PICS")
+if PICS:
+    PICNAMES = sorted(os.listdir(PICS))[:8]
+    with open(os.path.join(MD, "new", "06-pictures.eml"), "wb") as f:
+        f.write(b"From: Tom <tom@example.com>\r\nTo: dana@test.local\r\nSubject: Measured\r\n"
+                b"Date: Mon, 01 Jan 2024 09:00:00 +0000\r\nMessage-ID: <measured@example.com>\r\n"
+                b"MIME-Version: 1.0\r\nContent-Type: multipart/mixed; boundary=MM\r\n\r\n"
+                b"--MM\r\nContent-Type: text/plain\r\n\r\nPictures.\r\n")
+        for n in PICNAMES:
+            f.write(b"--MM\r\nContent-Type: image/png; name=\"" + n.encode() + b"\"\r\n"
+                    b"Content-Disposition: attachment; filename=\"" + n.encode() + b"\"\r\n"
+                    b"Content-Transfer-Encoding: base64\r\n\r\n" +
+                    base64.encodebytes(open(os.path.join(PICS, n), "rb").read()).replace(b"\n", b"\r\n"))
+        f.write(b"--MM--\r\n")
 
 RED, BLUE, GREEN, YELLOW = (255, 0, 0), (0, 0, 255), (0, 170, 0), (255, 255, 0)
 MAGENTA, CYAN, WHITE = (255, 0, 255), (0, 255, 255), (255, 255, 255)
@@ -153,11 +170,14 @@ rig.stop_at_exit(srv, smtp)
 
 os.makedirs(os.path.join(hd, "AUTO"))
 rig.install_prg(hd)
+if os.environ.get("VIEW_OVL"):
+    shutil.copy(os.environ["VIEW_OVL"], rig.ci_path(hd, "EMAILPIC.OVL"))
 rig.fakesting(os.path.join(hd, "AUTO"))
 with open(os.path.join(hd, "email.inf"), "w", newline="") as f:
-    f.write("[options]\r\nnatfeats=1\r\ntz=180\r\n[account]\r\nname=Dana\r\nfullname=Dana Falcon\r\n"
+    f.write("[options]\r\nnatfeats=1\r\ntz=180\r\n%s[account]\r\nname=Dana\r\nfullname=Dana Falcon\r\n"
             "email=dana@test.local\r\nin=imap\r\nhost=127.0.0.1\r\nport=%d\r\nuser=dana\r\n"
-            "pass=secret\r\nsmtphost=127.0.0.1\r\nsmtpport=%d\r\n" % (IMAP, SMTP))
+            "pass=secret\r\nsmtphost=127.0.0.1\r\nsmtpport=%d\r\n"
+            % ("bigmsg=2000\r\n" if PICS else "", IMAP, SMTP))   # a measured message whole
 # the attachments' lines in the reader: a TT's window sits 10 pixels higher
 Y0 = int(os.environ.get("VIEW_ATTACH_Y", "283" if SCREEN == "mono" else "292" if SCREEN == "med" else
                         "314" if machine.startswith("TT") else "324"))
@@ -429,7 +449,8 @@ try:
     r.key(K["HOME"], shift=True)                       # the Inbox's foot: 06-pictures.eml
     time.sleep(15)
     r.shot("f0-corpus")
-    names = ("poster.png", "logo.png", "banner.gif", "hall.gif", "stage.jpg", "badge.jpg")
+    names = tuple(PICNAMES) if PICS else \
+        ("poster.png", "logo.png", "banner.gif", "hall.gif", "stage.jpg", "badge.jpg")
     prof = os.environ.get("VIEW_PROF")      # FILE: Hatari's profile of each picture made, FILE.NAME
     if prof:
         nm = subprocess.run(["m68k-linux-gnu-nm", os.path.join(ROOT, "build", "pvovl", "pvovl.elf")],
