@@ -53,7 +53,9 @@ These come from AERA-Atari's repo template and are the same in every app's CLAUD
   on `main` is ready and the candidate has
   passed **the regression gate** (decided 17 Nov 2026: EMail has users, so every configuration is
   tested and no speed is lost; guidelines 1.2, AERA-Atari a22574e). In order:
-  1. this repo's own checks;
+  1. this repo's own checks, and the help file up to date: `docs/GUIDE.md` and `docs/front.json` checked
+     against the candidate, the candidate's message to the hub naming that check and its commit (decided
+     12 Dec 2026; AERA-Atari f2caf18, guidelines 1.2: no go without it);
   2. EMail's rigs on **the core six** of AERA-Atari's `standards/TEST-MATRIX.md` ("The regression gate's six",
      decided 30 Nov 2026, cf6a516), on real TOS images and NVDI (`~/.aera`; EmuTOS is no evidence for a release),
      each named in the report with `describe()`: the reference configuration (Falcon-4:256 with NVDI), Falcon-4:16
