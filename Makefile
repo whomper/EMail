@@ -87,7 +87,7 @@ KEEP := nf:194:0:0:0 pad_nf:0:0:252:0 util:194:183:0:0 conn:192:0:0:0 pad_conn:1
 	mail:48:0:0:252 arrowed:202:0:0:0 help:220:0:0:0 print:186:0:102:152 crash_s:0:0:0:176 libc:252:0:252:0 popup:230:0:0:0 \
 	dsp_ovl:60:0:0:0 theme:34:0:0:0 dirlist:36:0:200:162 etheme:0:0:0:244 alert:190:0:0:0 pad_ovl:94:0:0:236 bell:240:0:0:8 \
 	filepick:168:0:0:0 winset:84:0:0:0 fsel:8:0:0:0 gem_emu:212:0:0:232 panebar:226:0:0:0 hebkey:12:0:0:0 xlate:40:184:0:206 \
-	textsel:0:0:0:244 pvimp:0:76:0:0 build:170:0:0:38
+	textsel:0:0:0:244 pvimp:0:76:0:0 build:32:0:0:38
 kp_obj   = $(word 1,$(subst :, ,$(1)))
 kp_size  = $(word $(2),$(subst :, ,$(1)))
 OBJS    := $(foreach o,$(OBJS0),$(o) $(foreach k,$(KEEP),$(if $(filter $(OBJDIR)/$(call kp_obj,$(k)).o,$(o)),$(OBJDIR)/keep_$(call kp_obj,$(k)).o)))
