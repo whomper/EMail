@@ -3128,6 +3128,8 @@ static uint8_t *gb_buffer(nsgif_bitmap_t *b)
 	return ((GBMP *) b)->px;
 }
 
+static int gif_own(const unsigned char *d, long n, PIC *p, SCALER *sc, long max_px, int *why);
+
 static int decode_gif(const unsigned char *d, long n, PIC *p, SCALER *sc, long max_px, int *why)
 {
 	static const nsgif_bitmap_cb_vt vt = { gb_create, gb_destroy, gb_buffer, NULL, NULL, NULL, NULL };
@@ -3136,6 +3138,9 @@ static int decode_gif(const unsigned char *d, long n, PIC *p, SCALER *sc, long m
 	const nsgif_info_t *info;
 	nsgif_error e;
 	long y;
+	int r = gif_own(d, n, p, sc, max_px, why);
+	if (r != 0)
+		return r > 0;
 	gb_max = max_px;
 	gb_big = 0;
 	if (nsgif_create(&vt, NSGIF_BITMAP_FMT_R8G8B8A8, &g) != NSGIF_OK) {
@@ -4427,5 +4432,199 @@ void pic_dither_dsp_forget(void)
 	pic_dither_dsp_prepare_step(NULL);
 	dd_state = 0;
 	dd_n = 0;
+}
+#endif
+
+#ifndef PIC_NO_GIF
+/* ---------------------------------------------------------------- GIF, its first frame
+
+   libnsgif keeps the whole canvas, 4 bytes a pixel: an 800 x 600 GIF wants
+   1.9 MB, more than a 4 MB Falcon has beside the program. The usual GIF, a
+   first frame that covers the whole picture, decoded here at a byte a
+   pixel; anything else (a frame smaller or elsewhere, data cut short or
+   damaged, a colour past its table) left to libnsgif, which decides it as
+   it always did */
+int pic_gif_own = 1;
+
+static long gif_u16(const unsigned char *b)
+{
+	return b[0] | (long) b[1] << 8;
+}
+
+/* 1 shown, -1 failed (*why), 0 libnsgif's */
+static int gif_own(const unsigned char *d, long n, PIC *p, SCALER *sc, long max_px, int *why)
+{
+	long pos = 13, w, h, total, out = 0, y, x, k, c1, c2, c3;
+	const unsigned char *pal = NULL;
+	long npal = 0;
+	int trans = -1, lace, m, clear, next, size, prev = -1, first = 0, bits = 0, blk = 0;
+	unsigned long acc = 0;
+	unsigned short *pre;
+	unsigned char *suf, *stk, *idx, *row;
+	if (!pic_gif_own || n < 13 || memcmp(d, "GIF8", 4) != 0)
+		return 0;
+	w = gif_u16(d + 6);
+	h = gif_u16(d + 8);
+	if (w <= 0 || h <= 0 || w > max_px / h)
+		return 0;
+	if (d[10] & 0x80) {
+		npal = 2L << (d[10] & 7);
+		pal = d + 13;
+		pos += 3 * npal;
+	}
+	/* to the first image, the transparent colour from its control */
+	for (;;) {
+		if (pos >= n)
+			return 0;
+		if (d[pos] == 0x2C)
+			break;
+		if (d[pos] != 0x21 || pos + 2 >= n)
+			return 0;
+		if (d[pos + 1] == 0xF9) {
+			if (d[pos + 2] < 4 || pos + 6 >= n)
+				return 0;
+			trans = d[pos + 3] & 1 ? d[pos + 6] : -1;
+		}
+		pos += 2;
+		do {
+			if (pos >= n)
+				return 0;
+			k = d[pos];
+			pos += 1 + k;
+		} while (k != 0);
+	}
+	if (pos + 10 > n || gif_u16(d + pos + 1) != 0 || gif_u16(d + pos + 3) != 0 ||
+	    gif_u16(d + pos + 5) != w || gif_u16(d + pos + 7) != h)
+		return 0;
+	lace = d[pos + 9] & 0x40;
+	if (d[pos + 9] & 0x80) {
+		npal = 2L << (d[pos + 9] & 7);
+		pal = d + pos + 10;
+		pos += 3 * npal;
+	}
+	pos += 10;
+	if (pal == NULL || pos >= n)
+		return 0;
+	m = d[pos++];
+	if (m < 2 || m > 8)
+		return 0;
+	clear = 1 << m;
+	total = w * h;
+	pre = malloc(4096 * sizeof *pre);
+	suf = malloc(4096);
+	stk = malloc(4097);
+	idx = malloc((size_t) total);
+	if (pre == NULL || suf == NULL || stk == NULL || idx == NULL)
+		goto give;
+	for (k = 0; k < clear; k++)
+		suf[k] = (unsigned char) k;
+	next = clear + 2;
+	size = m + 1;
+	while (out < total) {
+		int c, sp = 0, code;
+		while (bits < size) {
+			if (blk == 0) {
+				/* (a block cut short: libnsgif's) */
+				if (pos >= n || d[pos] == 0 || pos + 1 + d[pos] > n)
+					goto give;
+				blk = d[pos++];
+			}
+			acc |= (unsigned long) d[pos++] << bits;
+			bits += 8;
+			blk--;
+		}
+		c = (int) (acc & ((1UL << size) - 1));
+		acc >>= size;
+		bits -= size;
+		if (c == clear) {
+			next = clear + 2;
+			size = m + 1;
+			prev = -1;
+			continue;
+		}
+		if (c == clear + 1)
+			goto give;
+		if (prev < 0) {
+			if (c > clear)
+				goto give;
+			idx[out++] = (unsigned char) (first = c);
+			prev = c;
+			continue;
+		}
+		if (c > next || (c == next && next >= 4096))
+			goto give;
+		code = c;
+		if (c == next) {
+			stk[sp++] = (unsigned char) first;
+			code = prev;
+		}
+		while (code >= clear) {
+			stk[sp++] = suf[code];
+			code = pre[code];
+		}
+		stk[sp++] = (unsigned char) (first = code);
+		if (next < 4096) {
+			pre[next] = (unsigned short) prev;
+			suf[next] = (unsigned char) first;
+			if (++next == 1 << size && size < 12)
+				size++;
+		}
+		while (sp > 0 && out < total)
+			idx[out++] = stk[--sp];
+		prev = c;
+	}
+	if (clear > npal)
+		for (k = 0; k < total; k++)
+			if (idx[k] >= npal)
+				goto give;
+	free(pre);
+	free(suf);
+	free(stk);
+	pre = NULL;
+	suf = stk = NULL;
+	row = malloc((size_t) w * 4);
+	if (row == NULL || !sc_init(sc, p, w, h)) {
+		free(row);
+		free(idx);
+		*why = PIC_MEMORY;
+		return -1;
+	}
+	p->how = PIC_GIF;
+	/* an interlaced picture's rows in its four passes' order */
+	c1 = (h + 7) / 8;
+	c2 = (h + 3) / 8;
+	c3 = (h + 1) / 4;
+	for (y = 0; y < h; y++) {
+		long at = !lace ? y : y % 8 == 0 ? y / 8 : y % 8 == 4 ? c1 + y / 8 :
+		          y % 4 == 2 ? c1 + c2 + y / 4 : c1 + c2 + c3 + y / 2;
+		const unsigned char *s = idx + at * w;
+		unsigned char *o = row;
+		for (x = 0; x < w; x++, o += 4) {
+			int v = s[x];
+			if (v == trans) {
+				o[0] = o[1] = o[2] = o[3] = 0;
+			} else {
+				o[0] = pal[3 * v];
+				o[1] = pal[3 * v + 1];
+				o[2] = pal[3 * v + 2];
+				o[3] = 255;
+			}
+		}
+		if (!sc_row(sc, row)) {
+			free(row);
+			free(idx);
+			*why = PIC_STOPPED;
+			return -1;
+		}
+	}
+	free(row);
+	free(idx);
+	return 1;
+give:
+	free(pre);
+	free(suf);
+	free(stk);
+	free(idx);
+	return 0;
 }
 #endif
