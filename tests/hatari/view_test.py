@@ -299,7 +299,11 @@ try:
         box = opened(mark)
         check("View... in a picture's menu opens it (a progressive JPEG)", got and box is not None, str(box))
         if box:
-            check("... at its own size", box[2:] == (300, 200), "%dx%d" % box[2:])
+            if SH > 200:
+                check("... at its own size", box[2:] == (300, 200), "%dx%d" % box[2:])
+            else:                                   # 200 lines can't hold it with the window's frame
+                check("... made smaller, 3:2 kept", box[3] < 200 and abs(box[2] * 2 - box[3] * 3) <= 6,
+                      "%dx%d" % box[2:])
             x, y, w, h = shown(box)
             top, bottom = colour(shot, box, 0.5, 0.25), colour(shot, box, 0.5, 0.75)
             ccheck("... green above", near(top, GREEN), str(top))
