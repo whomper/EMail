@@ -172,6 +172,10 @@ $(PDIR)/vdi.o: pvovl/vdi.c $(HDRS) | $(PDIR)
 	$(CC) $(CFLAGS) $(PCF) -c -o $@ $<
 $(PDIR)/arith.o: pvovl/arith.c | $(PDIR)
 	$(CC) $(CFLAGS) -c -o $@ $<
+# pic.c with PIC_OVL_BUILD: pic_dither_dsp, the Falcon's DSP dithering a
+# whole picture (dsp/dither.a56, in dspjpeg.c already)
+$(PDIR)/pic.o: common/src/pic.c $(HDRS) | $(PDIR)
+	$(CC) $(CFLAGS) $(PCF) -DPIC_OVL_BUILD -c -o $@ $<
 $(PDIR)/%.o: common/src/%.c $(HDRS) | $(PDIR)
 	$(CC) $(CFLAGS) $(PCF) -c -o $@ $<
 $(PDIR)/%.o: common/ui/%.c $(HDRS) | $(PDIR)

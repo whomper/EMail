@@ -176,9 +176,11 @@ def check(what, good, detail=""):
         fails.append(what)
 
 
-def changed(a, b):
+def changed(a, b, box=None):
     from PIL import ImageChops
     x, y = Image.open(a).convert("RGB"), Image.open(b).convert("RGB")
+    if box:
+        x, y = x.crop(box), y.crop(box)
     d = ImageChops.difference(x, y).convert("L").point(lambda v: 255 if v else 0)
     return d.histogram()[255] / float(x.size[0] * x.size[1])
 
@@ -259,7 +261,11 @@ try:
         time.sleep(2)
         check("... VIEW.TMP gone", tmp_gone())
         after = r.shot("a2-closed")
-        check("... the reader as before", changed(before, after) < 0.02, "%.1f%%" % (100 * changed(before, after)))
+        # the message as before, below the panes' heads (the click on the attachment
+        # made the message pane the one in front: its head black, as it should)
+        rd = (232, 252, 600, 470)
+        check("... the reader as before", changed(before, after, rd) < 0.02,
+              "%.1f%%" % (100 * changed(before, after, rd)))
 
         # 2: View... in the attachment's menu; Save to disk... in the viewer's
         mark = len(console())

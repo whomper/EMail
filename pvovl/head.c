@@ -89,23 +89,22 @@ typedef struct {
 	long told;		/* rows given to job->rows */
 } ROWS;
 
-static void row(void *u, long y, const unsigned short *px, const unsigned char *alpha)
+static void told(ROWS *r, long y);
+
+/* a row of pens into the screen's planes */
+static void pens_row(ROWS *r, long y, const unsigned char *pens)
 {
-	ROWS *r = u;
 	const PV_JOB *j = r->job;
 	int x, w = j->w;
-	if (y < 0 || y >= j->h)
-		return;
 	if (j->form == PV_INTERLEAVED) {
 		long stride = (long)j->wdwidth * 2 * j->planes;
 		unsigned char *at = j->out + y * stride;
 		int k, g, step = j->planes * 2;
-		pic_dither_row(r->dt, px, alpha, r->pens);
 		for (k = 0; k < j->planes; k++) {
 			unsigned char *b = at + k * 2;
 			unsigned short acc = 0;
 			for (x = 0, g = 0; x < w; x++) {
-				acc = (unsigned short)(acc << 1 | (r->pens[x] >> k & 1));
+				acc = (unsigned short)(acc << 1 | (pens[x] >> k & 1));
 				if ((x & 15) == 15) {
 					b[g * step] = (unsigned char)(acc >> 8);
 					b[g * step + 1] = (unsigned char)acc;
@@ -118,21 +117,34 @@ static void row(void *u, long y, const unsigned short *px, const unsigned char *
 				b[g * step + 1] = (unsigned char)acc;
 			}
 		}
-	} else if (j->form == PV_STANDARD) {
+	} else {
 		long plane = (long)j->wdwidth * 2 * j->h;
 		unsigned char *at = j->out + y * j->wdwidth * 2;
 		int k;
-		pic_dither_row(r->dt, px, alpha, r->pens);
 		for (k = 0; k < j->planes; k++) {
 			unsigned char *b = at + k * plane, acc = 0;
 			for (x = 0; x < w; x++) {
-				acc = (unsigned char)(acc << 1 | (r->pens[x] >> k & 1));
+				acc = (unsigned char)(acc << 1 | (pens[x] >> k & 1));
 				if ((x & 7) == 7)
 					*b++ = acc;
 			}
 			if (w & 7)
 				*b = (unsigned char)(acc << (8 - (w & 7)));
 		}
+	}
+	told(r, y);
+}
+
+static void row(void *u, long y, const unsigned short *px, const unsigned char *alpha)
+{
+	ROWS *r = u;
+	const PV_JOB *j = r->job;
+	int x, w = j->w;
+	if (y < 0 || y >= j->h)
+		return;
+	if (j->form != PV_TRUECOLOUR) {
+		pic_dither_row(r->dt, px, alpha, r->pens);
+		pens_row(r, y, r->pens);
 	} else {
 		if (alpha) {	/* clear parts on white, as the window's ground */
 			for (x = 0; x < w; x++) {
@@ -146,8 +158,14 @@ static void row(void *u, long y, const unsigned short *px, const unsigned char *
 			px = r->mix;
 		}
 		tc_row(r->tc, px, j->out + y * (long)j->wdwidth * 16 * r->tc->bytes, w);
+		told(r, y);
 	}
-	/* the rows made so far, every 8 rows and the last */
+}
+
+/* the rows made so far, every 8 rows and the last */
+static void told(ROWS *r, long y)
+{
+	const PV_JOB *j = r->job;
 	if (j->rows && ((y & 7) == 7 || y == j->h - 1) && y + 1 > r->told) {
 		r->told = y + 1;
 		j->rows(j->u, y + 1);
@@ -220,9 +238,26 @@ static unsigned char *whole(const char *path, long *n, int *why)
 	return d;
 }
 
+static const char *dithered = "68030";	/* who dithered the last picture */
+
+/* the rigs' "VIEW shown": the JPEG's decoder, then the dither's, as jpeg/dither */
 static const char *dsp_state(void)
 {
-	return pic_dsp_state();
+	static char t[24];
+	const char *a = pic_dsp_state();
+	unsigned i = 0;
+	while (*a && i < 10)
+		t[i++] = *a++;
+	t[i++] = '/';
+	a = dithered;
+	while (*a && i < 16)
+		t[i++] = *a++;
+	t[i++] = ':';
+	a = pic_dither_state();
+	while (*a && i < 22)
+		t[i++] = *a++;
+	t[i] = 0;
+	return t;
 }
 
 static int show(const PV_JOB *j, int *why)
@@ -236,8 +271,12 @@ static int show(const PV_JOB *j, int *why)
 	long n, y;
 	int fh, kind, rc, ok = 0, nown = 0;
 	int32_t w, h;
+#ifndef __mcoldfire__
+	unsigned char *all = NULL;
+#endif
 
 	*why = PIC_OK;
+	dithered = j->form == PV_TRUECOLOUR ? "-" : "68030";
 	if (j->size < (int32_t)sizeof(PV_JOB) || j->w <= 0 || j->h <= 0) {
 		*why = PIC_TOO_BIG;
 		return 0;
@@ -248,11 +287,17 @@ static int show(const PV_JOB *j, int *why)
 	pic_poll = poll;
 	pic_scale_poll_rows = 4;
 #ifndef __mcoldfire__
-	pic_dsp = dspjpeg_present() ? &dspjpeg_port_jpeg : NULL;
+	pic_dsp = dspjpeg_present() ? &dspjpeg_port : NULL;	/* JPEGs and the dither (dither.a56) */
 #endif
 	memcpy(rgb, j->rgb, sizeof(rgb));
 	memset(&pal, 0, sizeof pal);
-	if (kind == PIC_JPEG && !(j->own > 0 && j->planes == 8)) {
+	/* a JPEG a row at a time (never whole: the ST's memory), but whole on
+	   a Falcon whose DSP dithers, as the other kinds */
+	if (kind == PIC_JPEG && !(j->own > 0 && j->planes == 8)
+#ifndef __mcoldfire__
+	    && !(pic_dsp && pic_dsp_dither && j->form != PV_TRUECOLOUR)
+#endif
+	    ) {
 		/* a row at a time, never whole */
 		if (!rows_open(&r, j, &pal, rgb)) {
 			rows_close(&r, &pal);
@@ -296,6 +341,31 @@ static int show(const PV_JOB *j, int *why)
 		*why = PIC_MEMORY;
 		goto out;
 	}
+#ifndef __mcoldfire__
+	/* the Falcon's DSP dithers the whole picture, when it may (free, its
+	   check passed, at most 1280 wide): the 68030 only lays the pens in
+	   the planes */
+	if (j->form != PV_TRUECOLOUR && p->w == j->w && p->h == j->h && pic_dsp &&
+	    (all = malloc((long)p->w * p->h)) != NULL && !pic_dither_dsp(p, &pal, all)) {
+		free(all);
+		all = NULL;
+	}
+	if (all) {
+		y = 0;
+		if (!poll())
+			*why = PIC_STOPPED;
+		else
+			for (y = 0; y < j->h; y++) {
+				if ((y & 15) == 15 && !poll()) {
+					*why = PIC_STOPPED;
+					break;
+				}
+				pens_row(&r, y, all + y * p->w);
+			}
+		free(all);
+		dithered = "DSP";
+	} else
+#endif
 	for (y = 0; y < j->h; y++) {
 		if ((y & 15) == 15 && !poll()) {
 			*why = PIC_STOPPED;
