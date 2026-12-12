@@ -393,48 +393,38 @@ f3
 f3e
 	rts
 ; Paeth's: of left (a), above (b) and above-left (c), the nearest to
-; a + b - c (ties in that order); x1 a, y0 c, the one above in x0
+; a + b - c (ties in that order): pa = |b - c|, pb = |a - c|, pc = |a + b
+; - 2c|; the best starts as c, b if pb <= pc, a if pa <= the less of
+; them. The values twice over: x1 a, y0 c, x0 b, and in r1, r5, r2 for
+; the transfers (Tcc), the best into r6
 f4
 	clr	a
 	move	a1,x1			; left 0, above-left 0 for the first
 	move	a1,y0
+	move	a1,r1
+	move	a1,r5
 	do	x:<V_SW,f4e
 	move	x:(r0),x0		; b
-	; pa = |b - c|, pb = |a - c|, pc = |a + b - 2c|
-	tfr	x0,a
-	sub	y0,a			; b - c
-	tfr	x1,b
-	sub	y0,b		a,x:<$20	; a - c
-	add	b,a		b,x:<$21	; (b - c) + (a - c)
-	abs	a		x:<$20,b
-	abs	b		a,x:<$22	; pc
-	move	b,x:<$20		; pa
-	move	x:<$21,a
-	abs	a
-	move	a,x:<$21		; pb
-	; pa <= pb && pa <= pc: a; else pb <= pc: b; else c
-	move	x:<$20,a
-	move	x:<$21,b
-	cmp	b,a
-	jgt	p4b
-	move	x:<$22,b
-	cmp	b,a
-	jgt	p4b
-	tfr	x1,a			; a
-	jmp	p4s
-p4b	move	x:<$21,a
-	move	x:<$22,b
-	cmp	b,a
-	jgt	p4c
-	tfr	x0,a			; b
-	jmp	p4s
-p4c	tfr	y0,a			; c
-p4s	move	x0,y0			; the next's above-left: this one's above
-	move	y:(r4)+,x0
-	add	x0,a
+	move	r5,r6			; the best: c
+	tfr	x0,a		x0,r2
+	sub	y0,a		x0,r5	; b - c (r5: the next's c)
+	tfr	x1,b		a,y1
+	sub	y0,b		x0,y0	; a - c
+	add	b,a			; (b - c) + (a - c)
+	abs	a			; pc
+	abs	b			; pb
+	cmp	a,b
+	tle	b,a		r2,r6	; pb <= pc: b
+	tfr	y1,b
+	abs	b			; pa
+	cmp	a,b		y:(r4)+,x0	; (the byte as it came)
+	tle	b,a		r1,r6	; pa <= both: a
+	move	r6,a
+	add	x0,a		x:<V_C0,y1
 	and	y1,a
-	move	a1,x:(r0)+
 	move	a1,x1			; the next's left
+	move	a1,r1
+	move	x1,x:(r0)+
 f4e
 	rts
 

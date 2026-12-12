@@ -277,6 +277,10 @@ static void sc_free(SCALER *s)
 static int sc_16(SCALER *s)
 {
 	long x, y, w = s->pic->w, run = 0, maxny = 1, last = -1;
+	/* (again where the DSP's way looked first and left it: dp_begin) */
+	free(s->sum16);
+	free(s->xm3);
+	free(s->cw);
 	s->sum16 = calloc((size_t) w * 3, sizeof *s->sum16);
 	s->xm3 = malloc((size_t) (s->down_x ? s->sw : w) * sizeof *s->xm3);
 	s->cw = calloc((size_t) w + 1, sizeof *s->cw);

@@ -157,7 +157,7 @@ $(OBJDIR)/mail.elf: $(OBJS) $(OBJDIR)/build.o $(OBJDIR)/keep_build.o common/atar
 # it is resident. No libgcc: its 68000 __divsi3 calls with bsr.l, a 68020
 # instruction; pvovl/arith.c has the 68000's own
 PDIR    := $(OBJDIR)/pvovl
-POBJ    := head pic png inflate tjpgd jpegdc gif lzw tcpix quant dspjpeg picview scrpens picpens vdi arith
+POBJ    := head pic png inflate inflate_fast tjpgd jpegdc gif lzw tcpix quant dspjpeg picview scrpens picpens vdi arith
 PCF     := -Ipvovl/include -Icommon/third_party/tjpgd -Icommon/third_party/nsgif/include \
 	   -Icommon/third_party/nsgif/src -DPIC_TJPGD_DSP
 PLDFLAGS := -nostdlib -static -no-pie -Wl,--emit-relocs -Wl,-T,pvovl/ovl.ld -Wl,--gc-sections \
@@ -176,6 +176,14 @@ $(PDIR)/arith.o: pvovl/arith.c | $(PDIR)
 # whole picture (dsp/dither.a56, in dspjpeg.c already)
 $(PDIR)/pic.o: common/src/pic.c $(HDRS) | $(PDIR)
 	$(CC) $(CFLAGS) $(PCF) -DPIC_OVL_BUILD -c -o $@ $<
+# a PNG's data by inflate_piece (each byte stored once, a match a plain
+# copy) with its loop in assembly: png.c's PNG_PIECE, inflate.c's INFLATE_ASM
+$(PDIR)/png.o: common/src/png.c $(HDRS) | $(PDIR)
+	$(CC) $(CFLAGS) $(PCF) -DPNG_PIECE -c -o $@ $<
+$(PDIR)/inflate.o: common/src/inflate.c $(HDRS) | $(PDIR)
+	$(CC) $(CFLAGS) $(PCF) -DINFLATE_ASM -c -o $@ $<
+$(PDIR)/inflate_fast.o: common/atari/inflate_fast.S | $(PDIR)
+	$(CC) $(CFLAGS) -c -o $@ $<
 $(PDIR)/%.o: common/src/%.c $(HDRS) | $(PDIR)
 	$(CC) $(CFLAGS) $(PCF) -c -o $@ $<
 $(PDIR)/%.o: common/ui/%.c $(HDRS) | $(PDIR)
@@ -191,11 +199,17 @@ $(PDIR)/pvovl.elf: $(addprefix $(PDIR)/,$(addsuffix .o,$(POBJ))) pvovl/ovl.ld
 # its ColdFire build for the FireBee package: -mcpu=5475, no DSP, common's
 # ll64.c for the 64-bit helpers. One list of imports for both (mkovl.py),
 # so both programs link the same pvimp.c
-PCOBJ   := head pic png inflate tjpgd jpegdc gif lzw tcpix quant picview scrpens picpens vdi ll64
+PCOBJ   := head pic png inflate inflate_fast tjpgd jpegdc gif lzw tcpix quant picview scrpens picpens vdi ll64
 PCCF    := $(subst -m68000,-mcpu=5475,$(CFLAGS)) $(subst -DPIC_TJPGD_DSP,,$(PCF))
 $(PDIR)-cf/picview.o: ui/picview.c ui/picview.h ui/pvovl.h $(HDRS) | $(PDIR)-cf
 	$(CC) $(PCCF) -c -o $@ $<
 $(PDIR)-cf/%.o: pvovl/%.c $(HDRS) | $(PDIR)-cf
+	$(CC) $(PCCF) -c -o $@ $<
+$(PDIR)-cf/png.o: common/src/png.c $(HDRS) | $(PDIR)-cf
+	$(CC) $(PCCF) -DPNG_PIECE -c -o $@ $<
+$(PDIR)-cf/inflate.o: common/src/inflate.c $(HDRS) | $(PDIR)-cf
+	$(CC) $(PCCF) -DINFLATE_ASM -c -o $@ $<
+$(PDIR)-cf/inflate_fast.o: common/atari/inflate_fast.S | $(PDIR)-cf
 	$(CC) $(PCCF) -c -o $@ $<
 $(PDIR)-cf/%.o: common/src/%.c $(HDRS) | $(PDIR)-cf
 	$(CC) $(PCCF) -c -o $@ $<
