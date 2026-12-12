@@ -123,7 +123,7 @@ static int ovl_get(void)
 	ovl_flush();		/* its code was written as data */
 	{
 		char t[80];
-		snprintf(t, sizeof(t), "VIEW ovl %ld\n", taken);
+		snprintf(t, sizeof(t), "VIEW ovl %ld at %lx\n", taken, (long)image);	/* where: for a profile */
 		nf_debug(t);
 	}
 	return 1;

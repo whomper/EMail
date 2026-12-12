@@ -392,11 +392,17 @@ try:
     time.sleep(15)
     r.shot("f0-corpus")
     names = ("poster.png", "logo.png", "banner.gif", "hall.gif", "stage.jpg", "badge.jpg")
+    prof = os.environ.get("VIEW_PROF")      # FILE: Hatari's profile of each picture made, FILE.NAME
     for k, n in enumerate(names):
         mark = len(console())
         t0 = time.time()
+        if prof:
+            r.cmd("hatari-debug", "profile on")
         r.click(*attach(k))
         got = wait_console("VIEW shown", mark, 240, 0.2)
+        if prof:
+            r.cmd("hatari-debug", "profile save", os.path.abspath(prof) + "." + n)
+            r.cmd("hatari-debug", "profile off")
         secs = time.time() - t0
         m = re.findall(r"VIEW shown (\d+) x (\d+) (\S+)", console()[mark:])
         fail = re.findall(r"VIEW failed (\d+) (.*)", console()[mark:])
