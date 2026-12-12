@@ -23,7 +23,7 @@ an emulated Falcon with the test build (build/trace/email.prg says
    to left, set against the reader's right edge, and so is Translate...'s
    box (decided 8 Nov 2026).
 5. Into a language the Gateway hasn't installed (German): its 422 gives
-   the alert that names Settings > Languages ("TRANSLATE not installed"
+   the alert that names Settings > Connection > Languages ("TRANSLATE not installed"
    on the console).
 6. The Gateway loading its languages (as after a languages job, decided
    7 Dec 2026): translategate's stand-in ready only some seconds after it
@@ -289,7 +289,7 @@ try:
         finally:
             r.stop()
             bridge.terminate()
-        check("into German, not installed: the alert that names Settings > Languages",
+        check("into German, not installed: the alert that names Settings > Connection > Languages",
               "TRANSLATE not installed" in traced(), "; ".join(traced()))
         print("the stand-in was asked:", [(m, p) for m, p, _ in fg.log])
     finally:
