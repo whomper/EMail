@@ -394,7 +394,8 @@ void xlate_step(void)
 
 static langs_job ljob;
 static int ljob_on;		/* the Gateway is installing or removing: followed on the status line */
-static TR_LANGS installed;	/* the Gateway's languages, for Translate into's pop-up */
+static TR_LANGS *installed;	/* the Gateway's languages, for Translate into's pop-up (3.8 KB,
+				   taken the first time: a 1 MB ST's 300 KB, 12 Dec 2026) */
 static int installed_known;	/* asked this run, and nothing changed since */
 
 /* its own object, not in the merged strings that sit before every
@@ -431,8 +432,10 @@ void xlate_languages(void)
 		/* what the Gateway has (its installed flags; the ticks are only
 		   wanted), and still has while a job runs: Translate into's list
 		   until the job is done, then asked again */
-		installed = l->list;
-		installed_known = 1;
+		if (installed || (installed = malloc(sizeof(*installed))) != 0) {
+			*installed = l->list;
+			installed_known = 1;
+		}
 	}
 	job = l->job;
 	add_mb = l->add_mb;
@@ -474,16 +477,20 @@ const TR_LANGS *xlate_installed(void)
 	const char *host = gateway();
 	int r;
 	if (installed_known)
-		return &installed;
+		return installed;
 	if (!host[0]) {
 		alert(1, "[1][There is no account yet: the|translation service is on the|Gateway the accounts use.][ OK ]");
 		return 0;
 	}
 	if (ljob_on)
 		return 0;	/* not reached: the list is known while a job runs */
+	if (!installed && (installed = malloc(sizeof(*installed))) == 0) {
+		alert(1, nomem);
+		return 0;
+	}
 	busy(1);
 	err[0] = 0;
-	r = translate_langs_get(host, TR_PORT, &installed, err, sizeof(err));
+	r = translate_langs_get(host, TR_PORT, installed, err, sizeof(err));
 	busy(0);
 	conn_stop = 0;
 	if (!r) {
@@ -492,7 +499,7 @@ const TR_LANGS *xlate_installed(void)
 		return 0;
 	}
 	installed_known = 1;
-	return &installed;
+	return installed;
 }
 
 /* Options > Translate switched */

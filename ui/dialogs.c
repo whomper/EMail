@@ -932,13 +932,19 @@ static void lang_label(void)
    installed (Settings > Languages... changes them); -1 for none chosen */
 static short lang_pick(short x, short y)
 {
-	static char names[TR_LANGS_MAX][LANGS_NAME + 1];
+	/* the names, 2 KB, only while the pop-up is up (a 1 MB ST's 300 KB,
+	   12 Dec 2026) */
+	char (*names)[LANGS_NAME + 1];
 	static const char *labels[TR_LANGS_MAX];
 	static short code_of[TR_LANGS_MAX];
 	const TR_LANGS *l = xlate_installed();
 	short n = 0, k, r, sel = 0;
 	if (!l)
 		return -1;
+	if ((names = malloc(TR_LANGS_MAX * sizeof(*names))) == 0) {
+		alert(1, "[1][Not enough memory for|the languages.][ OK ]");
+		return -1;
+	}
 	for (k = 0; k < l->n && n < TR_LANGS_MAX; k++)
 		if (l->l[k].installed || !strcmp(l->l[k].code, "en")) {
 			/* the current choice ticked (D27, 5.7) */
@@ -951,9 +957,8 @@ static short lang_pick(short x, short y)
 			code_of[n] = k;
 			n++;
 		}
-	if (!n)
-		return -1;
-	r = popup_over(x, y, labels, n, sel);	/* over its button, the ticked row on it */
+	r = n ? popup_over(x, y, labels, n, sel) : -1;	/* over its button, the ticked row on it */
+	free(names);
 	if (r >= 0)
 		str_copy(s_lang, l->l[code_of[r]].code, sizeof(s_lang));
 	return r;
