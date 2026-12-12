@@ -37,6 +37,16 @@ static const char *why_text(int why)
 	return pic_why_text(why);
 }
 
+/* a JPEG's start of scan (FF DA) in d */
+static int has_scan(const unsigned char *d, long n)
+{
+	long i;
+	for (i = 0; i + 1 < n; i++)
+		if (d[i] == 0xFF && d[i + 1] == 0xDA)
+			return 1;
+	return 0;
+}
+
 static int probe(const char *path, int *kind, int32_t *w, int32_t *h, int *why)
 {
 	unsigned char *d;
@@ -58,6 +68,8 @@ static int probe(const char *path, int *kind, int32_t *w, int32_t *h, int *why)
 		*why = PV_NOTPIC;
 	else if (!pic_size(d, n, &lw, &lh) || lw <= 0 || lh <= 0)
 		*why = PIC_DAMAGED;
+	else if (*kind == PIC_JPEG && n < HEAD && !has_scan(d, n))
+		*why = PIC_DAMAGED;	/* the whole file read and no scan in it: no window for it */
 	else
 		ok = 1;
 	*w = lw;

@@ -235,155 +235,164 @@ try:
     time.sleep(12)
     before = r.shot("a0-read")
 
-    # 1: a click on STAND.JPG
-    mark = len(console())
-    r.click(*attach(0))
-    got = wait_console("VIEW open", mark, 90)
-    shot = r.shot("a1-stand")
-    box = opened(mark)
-    check("a click on a JPEG opens the viewer", got and box is not None, str(box))
-    if box:
-        x, y, w, h = box
-        check("... 4:3, made smaller to fit the screen", w < 800 and abs(w * 3 - h * 4) <= 8 and
-              x >= 0 and y >= 0 and x + w <= 640 and y + h <= 480, "%dx%d at %d,%d" % (w, h, x, y))
-        left, right = colour(shot, box, 0.25, 0.5), colour(shot, box, 0.75, 0.5)
-        check("... red on its left", near(left, RED), str(left))
-        check("... blue on its right", near(right, BLUE), str(right))
-    check("... VIEW.TMP while it is open", read("VIEW.TMP") == STAND)
-    mark = len(console())
-    r.key(K["ESC"])
-    check("Esc closes it", wait_console("VIEW closed", mark, 20))
-    time.sleep(2)
-    check("... VIEW.TMP gone", tmp_gone())
-    after = r.shot("a2-closed")
-    check("... the reader as before", changed(before, after) < 0.02, "%.1f%%" % (100 * changed(before, after)))
-
-    # 2: View... in the attachment's menu; Save to disk... in the viewer's
-    mark = len(console())
-    r.rclick(*attach(1))
-    time.sleep(2)
-    r.shot("b1-menu")
-    r.click(attach(1)[0] + 30, attach(1)[1] + 12)      # its first item: View...
-    got = wait_console("VIEW open", mark, 90)
-    shot = r.shot("b2-crowd")
-    box = opened(mark)
-    check("View... in a picture's menu opens it (a progressive JPEG)", got and box is not None, str(box))
-    if box:
-        x, y, w, h = box
-        check("... at its own size", (w, h) == (300, 200), "%dx%d" % (w, h))
-        top, bottom = colour(shot, box, 0.5, 0.25), colour(shot, box, 0.5, 0.75)
-        check("... green above", near(top, GREEN), str(top))
-        check("... yellow below", near(bottom, YELLOW), str(bottom))
-        r.rclick(x + w // 2, y + h // 2)
-        time.sleep(2)
-        r.shot("b3-viewmenu")
-        r.click(x + w // 2 + 30, y + h // 2 + 12)       # Save to disk...
-        time.sleep(4)
-        dlg = r.shot("b4-dialog")
-        check("... Save to disk... opens the file dialog", changed(shot, dlg) > 0.05,
-              "%.1f%%" % (100 * changed(shot, dlg)))
-        r.key(K["RETURN"])
-        time.sleep(4)
-        check("... CROWD.JPG saved byte for byte", read("CROWD.JPG") == CROWD,
-              "%d bytes" % len(read("CROWD.JPG") or b""))
-    mark = len(console())
-    r.ctrl("u")
-    check("^U closes the viewer", wait_console("VIEW closed", mark, 20))
-    time.sleep(2)
-
-    # 3: a PNG with alpha, then a GIF in the same window
-    mark = len(console())
-    r.click(*attach(2))
-    got = wait_console("VIEW open", mark, 90)
-    shot = r.shot("c1-logo")
-    box = opened(mark)
-    check("a PNG opens", got and box is not None, str(box))
-    if box:
-        left, right = colour(shot, box, 0.25, 0.5), colour(shot, box, 0.75, 0.5)
-        check("... white where it is clear", near(left, WHITE, 40), str(left))
-        check("... magenta where it isn't", near(right, MAGENTA), str(right))
-    mark = len(console())
-    r.click(*attach(3))
-    got = wait_console("VIEW open", mark, 90)
-    shot = r.shot("c2-gif")
-    box = opened(mark)
-    check("a click on a GIF while the viewer is open shows it", got and box is not None, str(box))
-    loads = re.findall(r"VIEW ovl (\d+)", console())
-    check("EMAILPIC.OVL loaded for each picture, the same size", len(loads) >= 4 and len(set(loads)) == 1,
-          " ".join(loads))
-    check("... and given back with each window", console().count("VIEW ovl freed") >= 3)
-    if box:
-        c = colour(shot, box, 0.5, 0.5)
-        check("... cyan", near(c, CYAN), str(c))
-        check("... one viewer window: the other closed first", console()[mark:].count("VIEW closed") == 1)
-    mark = len(console())
-    r.ctrl("u")
-    wait_console("VIEW closed", mark, 20)
-    time.sleep(2)
-
-    # 4: a damaged JPEG
-    base = r.shot("d0-before")
-    mark = len(console())
-    r.click(*attach(4))
-    time.sleep(10)
-    shot = r.shot("d1-alert")
-    check("a damaged JPEG: an alert", changed(base, shot) > 0.01, "%.1f%%" % (100 * changed(base, shot)))
-    check("... no window", "VIEW open" not in console()[mark:])
-    r.key(K["RETURN"])
-    time.sleep(3)
-    check("... VIEW.TMP gone", tmp_gone())
-
-    # 5: EMAILPIC.OVL missing, damaged, another's, too big
-    OVL = rig.ci_path(hd, "EMAILPIC.OVL")
-    good = open(OVL, "rb").read()
-
-    def put(data):
-        with open(OVL, "wb") as f:
-            f.write(data)
-
-    def refused(kind, data, then=None):
-        if data is None:
-            os.remove(OVL)
-        else:
-            put(data)
+    if os.environ.get("VIEW_ONLY") != "corpus":      # VIEW_ONLY=corpus: case 6 alone
+        # 1: a click on STAND.JPG
         mark = len(console())
         r.click(*attach(0))
-        got = wait_console("VIEW ovl " + kind, mark, 30)
-        time.sleep(3)
-        r.shot("e-" + kind)
-        check("EMAILPIC.OVL %s: its alert" % kind, got)
+        got = wait_console("VIEW open", mark, 90)
+        wait_console("VIEW shown", mark, 240, 0.5)     # made: its colours read
+        time.sleep(1)
+        shot = r.shot("a1-stand")
+        box = opened(mark)
+        check("a click on a JPEG opens the viewer", got and box is not None, str(box))
+        if box:
+            x, y, w, h = box
+            check("... 4:3, made smaller to fit the screen", w < 800 and abs(w * 3 - h * 4) <= 8 and
+                  x >= 0 and y >= 0 and x + w <= 640 and y + h <= 480, "%dx%d at %d,%d" % (w, h, x, y))
+            left, right = colour(shot, box, 0.25, 0.5), colour(shot, box, 0.75, 0.5)
+            check("... red on its left", near(left, RED), str(left))
+            check("... blue on its right", near(right, BLUE), str(right))
+        check("... VIEW.TMP while it is open", read("VIEW.TMP") == STAND)
+        mark = len(console())
+        r.key(K["ESC"])
+        check("Esc closes it", wait_console("VIEW closed", mark, 20))
+        time.sleep(2)
+        check("... VIEW.TMP gone", tmp_gone())
+        after = r.shot("a2-closed")
+        check("... the reader as before", changed(before, after) < 0.02, "%.1f%%" % (100 * changed(before, after)))
+
+        # 2: View... in the attachment's menu; Save to disk... in the viewer's
+        mark = len(console())
+        r.rclick(*attach(1))
+        time.sleep(2)
+        r.shot("b1-menu")
+        r.click(attach(1)[0] + 30, attach(1)[1] + 12)      # its first item: View...
+        got = wait_console("VIEW open", mark, 90)
+        wait_console("VIEW shown", mark, 240, 0.5)     # made: its colours read
+        time.sleep(1)
+        shot = r.shot("b2-crowd")
+        box = opened(mark)
+        check("View... in a picture's menu opens it (a progressive JPEG)", got and box is not None, str(box))
+        if box:
+            x, y, w, h = box
+            check("... at its own size", (w, h) == (300, 200), "%dx%d" % (w, h))
+            top, bottom = colour(shot, box, 0.5, 0.25), colour(shot, box, 0.5, 0.75)
+            check("... green above", near(top, GREEN), str(top))
+            check("... yellow below", near(bottom, YELLOW), str(bottom))
+            r.rclick(x + w // 2, y + h // 2)
+            time.sleep(2)
+            r.shot("b3-viewmenu")
+            r.click(x + w // 2 + 30, y + h // 2 + 12)       # Save to disk...
+            time.sleep(4)
+            dlg = r.shot("b4-dialog")
+            check("... Save to disk... opens the file dialog", changed(shot, dlg) > 0.05,
+                  "%.1f%%" % (100 * changed(shot, dlg)))
+            r.key(K["RETURN"])
+            time.sleep(4)
+            check("... CROWD.JPG saved byte for byte", read("CROWD.JPG") == CROWD,
+                  "%d bytes" % len(read("CROWD.JPG") or b""))
+        mark = len(console())
+        r.ctrl("u")
+        check("^U closes the viewer", wait_console("VIEW closed", mark, 20))
+        time.sleep(2)
+
+        # 3: a PNG with alpha, then a GIF in the same window
+        mark = len(console())
+        r.click(*attach(2))
+        got = wait_console("VIEW open", mark, 90)
+        wait_console("VIEW shown", mark, 240, 0.5)     # made: its colours read
+        time.sleep(1)
+        shot = r.shot("c1-logo")
+        box = opened(mark)
+        check("a PNG opens", got and box is not None, str(box))
+        if box:
+            left, right = colour(shot, box, 0.25, 0.5), colour(shot, box, 0.75, 0.5)
+            check("... white where it is clear", near(left, WHITE, 40), str(left))
+            check("... magenta where it isn't", near(right, MAGENTA), str(right))
+        mark = len(console())
+        r.click(*attach(3))
+        got = wait_console("VIEW open", mark, 90)
+        wait_console("VIEW shown", mark, 240, 0.5)     # made: its colours read
+        time.sleep(1)
+        shot = r.shot("c2-gif")
+        box = opened(mark)
+        check("a click on a GIF while the viewer is open shows it", got and box is not None, str(box))
+        loads = re.findall(r"VIEW ovl (\d+)", console())
+        check("EMAILPIC.OVL loaded for each picture, the same size", len(loads) >= 4 and len(set(loads)) == 1,
+              " ".join(loads))
+        check("... and given back with each window", console().count("VIEW ovl freed") >= 3)
+        if box:
+            c = colour(shot, box, 0.5, 0.5)
+            check("... cyan", near(c, CYAN), str(c))
+            check("... one viewer window: the other closed first", console()[mark:].count("VIEW closed") == 1)
+        mark = len(console())
+        r.ctrl("u")
+        wait_console("VIEW closed", mark, 20)
+        time.sleep(2)
+
+        # 4: a damaged JPEG
+        base = r.shot("d0-before")
+        mark = len(console())
+        r.click(*attach(4))
+        time.sleep(10)
+        shot = r.shot("d1-alert")
+        check("a damaged JPEG: an alert", changed(base, shot) > 0.01, "%.1f%%" % (100 * changed(base, shot)))
         check("... no window", "VIEW open" not in console()[mark:])
         r.key(K["RETURN"])
         time.sleep(3)
-        if then:
-            then()
         check("... VIEW.TMP gone", tmp_gone())
 
-    def save_as_before():
-        r.shot("e-missing-save")
-        r.key(K["RETURN"])
-        time.sleep(5)
-        check("... the picture saved as without a viewer", read("STAND.JPG") == STAND,
-              "%d bytes" % len(read("STAND.JPG") or b""))
+        # 5: EMAILPIC.OVL missing, damaged, another's, too big
+        OVL = rig.ci_path(hd, "EMAILPIC.OVL")
+        good = open(OVL, "rb").read()
 
-    refused("missing", None, save_as_before)
-    refused("damaged", good[:2000])
-    other = bytearray(good)
-    k = other.find(b"PVWO")
-    other[k + 3] = ord("X")
-    refused("other", bytes(other))
-    if machine.startswith("Falcon-4") or machine.startswith("ST"):
-        big = bytearray(good)
-        big[10:14] = (0x3E0000).to_bytes(4, "big")     # its BSS: 3.9 MB
-        refused("memory", bytes(big))
-    put(good)
-    mark = len(console())
-    r.click(*attach(3))
-    got = wait_console("VIEW shown", mark, 60)
-    check("the real EMAILPIC.OVL again: a picture shows", got)
-    r.ctrl("u")
-    wait_console("VIEW closed", mark, 20)
-    time.sleep(2)
+        def put(data):
+            with open(OVL, "wb") as f:
+                f.write(data)
+
+        def refused(kind, data, then=None):
+            if data is None:
+                os.remove(OVL)
+            else:
+                put(data)
+            mark = len(console())
+            r.click(*attach(0))
+            got = wait_console("VIEW ovl " + kind, mark, 30)
+            time.sleep(3)
+            r.shot("e-" + kind)
+            check("EMAILPIC.OVL %s: its alert" % kind, got)
+            check("... no window", "VIEW open" not in console()[mark:])
+            r.key(K["RETURN"])
+            time.sleep(3)
+            if then:
+                then()
+            check("... VIEW.TMP gone", tmp_gone())
+
+        def save_as_before():
+            r.shot("e-missing-save")
+            r.key(K["RETURN"])
+            time.sleep(5)
+            check("... the picture saved as without a viewer", read("STAND.JPG") == STAND,
+                  "%d bytes" % len(read("STAND.JPG") or b""))
+
+        refused("missing", None, save_as_before)
+        refused("damaged", good[:2000])
+        other = bytearray(good)
+        k = other.find(b"PVWO")
+        other[k + 3] = ord("X")
+        refused("other", bytes(other))
+        if machine.startswith("Falcon-4") or machine.startswith("ST"):
+            big = bytearray(good)
+            big[10:14] = (0x3E0000).to_bytes(4, "big")     # its BSS: 3.9 MB
+            refused("memory", bytes(big))
+        put(good)
+        mark = len(console())
+        r.click(*attach(3))
+        got = wait_console("VIEW shown", mark, 60)
+        check("the real EMAILPIC.OVL again: a picture shows", got)
+        r.ctrl("u")
+        wait_console("VIEW closed", mark, 20)
+        time.sleep(2)
 
     # 6: the corpus's pictures
     r.click(330, 108)
@@ -393,16 +402,30 @@ try:
     r.shot("f0-corpus")
     names = ("poster.png", "logo.png", "banner.gif", "hall.gif", "stage.jpg", "badge.jpg")
     prof = os.environ.get("VIEW_PROF")      # FILE: Hatari's profile of each picture made, FILE.NAME
+    if prof:
+        nm = subprocess.run(["m68k-linux-gnu-nm", os.path.join(ROOT, "build", "pvovl", "pvovl.elf")],
+                            capture_output=True, text=True).stdout
+        PROF_AT = int([l.split()[0] for l in nm.splitlines() if l.endswith(" rows_close")][0], 16)
     for k, n in enumerate(names):
         mark = len(console())
         t0 = time.time()
         if prof:
             r.cmd("hatari-debug", "profile on")
+            time.sleep(1)
+            r.proc.stdin.write(b"profile cycles 60\nc\n")
+            r.proc.stdin.flush()
         r.click(*attach(k))
+        if prof:
+            # the overlay's place known once loaded: a break at its rows_close,
+            # set now (a FIFO command starts the profile again: the decode and
+            # the rows alone), the profile's busiest addresses printed there
+            if wait_console("VIEW ovl", mark, 60, 0.1):
+                base = int(re.findall(r"VIEW ovl \d+ at ([0-9a-f]+)", console()[mark:])[-1], 16)
+                r.cmd("hatari-debug", "b pc = $%x :once" % (base + PROF_AT))
         got = wait_console("VIEW shown", mark, 240, 0.2)
         if prof:
-            r.cmd("hatari-debug", "profile save", os.path.abspath(prof) + "." + n)
-            r.cmd("hatari-debug", "profile off")
+            with open(os.path.abspath(prof) + "." + n, "w") as f:
+                f.write("base %x\n" % base + console()[mark:])
         secs = time.time() - t0
         m = re.findall(r"VIEW shown (\d+) x (\d+) (\S+)", console()[mark:])
         fail = re.findall(r"VIEW failed (\d+) (.*)", console()[mark:])

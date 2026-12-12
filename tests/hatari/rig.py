@@ -138,7 +138,8 @@ class Rig:
             args += ["--rs232-out", serial[0], "--rs232-in", serial[1]]
         args += list(extra)
         self.log = open(os.path.join(work, "hatari.log"), "w")
-        self.proc = subprocess.Popen(args, env=self.env, stdout=self.log, stderr=subprocess.STDOUT)
+        self.proc = subprocess.Popen(args, env=self.env, stdout=self.log, stderr=subprocess.STDOUT,
+                                     stdin=subprocess.PIPE if os.environ.get("VIEW_PROF") else None)
 
     def cmd(self, *args):
         for _ in range(200):

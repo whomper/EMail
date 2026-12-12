@@ -123,7 +123,7 @@ static int ovl_get(void)
 	ovl_flush();		/* its code was written as data */
 	{
 		char t[80];
-		snprintf(t, sizeof(t), "VIEW ovl %ld at %lx\n", taken, (long)image);	/* where: for a profile */
+		snprintf(t, sizeof(t), "VIEW ovl %ld at %lx free %ld KB\n", taken, (long)image, (long)Malloc(-1L) / 1024);	/* where: for a profile */
 		nf_debug(t);
 	}
 	return 1;
@@ -192,6 +192,10 @@ void viewer_close(void)
 		free(tmp);
 		tmp = name = NULL;
 	}
+	/* the heap's blocks the picture took, given back whole to TOS: the
+	   next picture finds its memory in one piece (an 800 x 600 GIF's
+	   canvas is 1.9 MB) */
+	heap_trim();
 	menu_update();
 }
 
@@ -252,6 +256,7 @@ void viewer_open(short i)
 	short x, y, ww, wh, mw, mh;
 	char path[200], t[100];
 	int why = 0, r;
+	unsigned long t0 = pf_ms(), t1;
 	if (!cur_msg || i < 0 || i >= cur_msg->nparts)
 		return;
 	if (w_view.h > 0)
@@ -327,13 +332,14 @@ void viewer_open(short i)
 	nf_debug(t);
 	busy_bee(1);
 	conn_stop = 0;
+	t1 = pf_ms();
 	r = VIEW->make(pv, &why);
 	busy_bee(0);
 	if (!r)
 		goto failed;
 	/* the rigs' (view_test.py): the largest block free with the picture shown */
-	snprintf(t, sizeof(t), "VIEW shown %d x %d %s free %ld KB\n", pv->w, pv->h, ((const PV_OVL *)image)->dsp_state(),
-		 (long)Malloc(-1L) / 1024);
+	snprintf(t, sizeof(t), "VIEW shown %d x %d %s free %ld KB in %lu ms, made in %lu\n", pv->w, pv->h,
+		 ((const PV_OVL *)image)->dsp_state(), (long)Malloc(-1L) / 1024, pf_ms() - t0, pf_ms() - t1);
 	nf_debug(t);
 	menu_update();
 	return;
