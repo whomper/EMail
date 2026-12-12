@@ -248,22 +248,24 @@ static unsigned char *whole(const char *path, long *n, int *why)
 
 static const char *dithered = "68030";	/* who dithered the last picture */
 
-/* the rigs' "VIEW shown": the JPEG's decoder, then the dither's, as jpeg/dither */
+/* the rigs' "VIEW shown": the JPEG's decoder, then the dither's, as
+   jpeg/dither, then the PNG's unfiltering: jpeg/dither:check/png */
 static const char *dsp_state(void)
 {
-	static char t[24];
-	const char *a = pic_dsp_state();
-	unsigned i = 0;
-	while (*a && i < 10)
-		t[i++] = *a++;
-	t[i++] = '/';
-	a = dithered;
-	while (*a && i < 16)
-		t[i++] = *a++;
-	t[i++] = ':';
-	a = pic_dither_state();
-	while (*a && i < 22)
-		t[i++] = *a++;
+	static char t[40];
+	const char *parts[4];
+	unsigned i = 0, k;
+	parts[0] = pic_dsp_state();
+	parts[1] = dithered;
+	parts[2] = pic_dither_state();
+	parts[3] = pic_png_state();
+	for (k = 0; k < 4; k++) {
+		const char *a = parts[k];
+		if (k > 0)
+			t[i++] = k == 2 ? ':' : '/';
+		while (*a && i < sizeof t - 10)
+			t[i++] = *a++;
+	}
 	t[i] = 0;
 	return t;
 }

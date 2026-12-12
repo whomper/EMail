@@ -648,6 +648,15 @@ int png_decode(const unsigned char *d, long n, long max_px,
 	return png_decode_rgb(d, n, max_px, row, NULL, ud);
 }
 
+int png_decode_raw(const unsigned char *d, long n, long max_px,
+		   int (*row)(void *ud, long y, const unsigned char *rgba),
+		   int (*row_rgb)(void *ud, long y, const unsigned char *rgb),
+		   int (*raw)(void *ud, long y, const unsigned char *frow), void *ud)
+{
+	(void) raw;
+	return png_decode_rgb(d, n, max_px, row, row_rgb, ud);
+}
+
 int png_decode_rgb(const unsigned char *d, long n, long max_px,
 		   int (*row)(void *ud, long y, const unsigned char *rgba),
 		   int (*row_rgb)(void *ud, long y, const unsigned char *rgb), void *ud)
@@ -671,6 +680,14 @@ int png_decode(const unsigned char *d, long n, long max_px,
 int png_decode_rgb(const unsigned char *d, long n, long max_px,
 		   int (*row)(void *ud, long y, const unsigned char *rgba),
 		   int (*row_rgb)(void *ud, long y, const unsigned char *rgb), void *ud)
+{
+	return png_decode_raw(d, n, max_px, row, row_rgb, NULL, ud);
+}
+
+int png_decode_raw(const unsigned char *d, long n, long max_px,
+		   int (*row)(void *ud, long y, const unsigned char *rgba),
+		   int (*row_rgb)(void *ud, long y, const unsigned char *rgb),
+		   int (*raw)(void *ud, long y, const unsigned char *frow), void *ud)
 {
 	HDR h;
 	long p = 8, y, first = 0, rbmax;
@@ -755,7 +772,24 @@ int png_decode_rgb(const unsigned char *d, long n, long max_px,
 		goto out;
 	}
 	r = PNG_OK;
-	if (!h.interlace) {
+	if (raw != NULL && !h.interlace && h.ctype == 2 && h.depth == 8 && !h.has_key && raw(ud, -1, NULL)) {
+		/* the rows as they are, unfiltered elsewhere */
+		for (y = 0; y < h.h; y++) {
+			long got = read_all(zs, cur, 1 + rbmax);
+			if (got < 1 + rbmax) {
+				r = y == 0 && got == 0 ? PNG_DAMAGED : PNG_MORE;
+				break;
+			}
+			if (cur[0] > 4) {
+				r = PNG_DAMAGED;
+				break;
+			}
+			if (!raw(ud, y, cur)) {
+				r = PNG_STOPPED;
+				break;
+			}
+		}
+	} else if (!h.interlace) {
 		/* each row unpacked as it is needed: no room for the whole */
 		int rgb = row_rgb != NULL && opaque(&h);
 		for (y = 0; y < h.h; y++) {
