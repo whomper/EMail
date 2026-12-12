@@ -379,6 +379,45 @@ static int tag_is(const char *t, long tl, const char *name)
 	return tl >= n && !strncasecmp(t, name, n) && (tl == n || !isalnum((u8)t[n]));
 }
 
+static int blank(char c);
+
+/* prop, blanks, ':', blanks, then val, somewhere in the tag's text */
+static int css_has(const char *t, long tl, const char *prop, const char *val)
+{
+	long pl = (long)strlen(prop), vl = (long)strlen(val), i, k;
+	for (i = 0; i + pl <= tl; i++) {
+		if (strncasecmp(t + i, prop, pl) || (i && (isalnum((u8)t[i - 1]) || t[i - 1] == '-')))
+			continue;
+		for (k = i + pl; k < tl && blank(t[k]); k++)
+			;
+		if (k >= tl || t[k] != ':')
+			continue;
+		for (k++; k < tl && blank(t[k]); k++)
+			;
+		if (k + vl <= tl && !strncasecmp(t + k, val, vl) && (k + vl == tl || !isalnum((u8)t[k + vl])))
+			return 1;
+	}
+	return 0;
+}
+
+/* an element the sender hid: the inbox's preview line most often, padded
+   with invisible characters to push the message's own text out of the
+   preview (display:none, visibility:hidden, Outlook's mso-hide:all) */
+static int hidden_el(const char *t, long tl)
+{
+	return css_has(t, tl, "display", "none") || css_has(t, tl, "visibility", "hidden") ||
+	       css_has(t, tl, "mso-hide", "all");
+}
+
+/* the tag's name, its length: the letters and digits it starts with */
+static long tag_name(const char *t, long tl)
+{
+	long k = 0;
+	while (k < tl && isalnum((u8)t[k]))
+		k++;
+	return k;
+}
+
 static int blank(char c)
 {
 	return c == ' ' || c == '\t' || c == '\n' || c == '\r';
@@ -499,6 +538,8 @@ char *html_to_text_links(const char *h, long n, long *outlen, MLINK **lk, short 
 	long i = 0, link_at = 0;
 	short skip = 0, pre = 0, space = 0, nl = 2, bq = 0;
 	char *link = 0;		/* the <a href> open, from link_at */
+	const char *hid = 0;	/* a hidden element open: its name, its length, how deep */
+	long hidl = 0, hidn = 0;
 	sb_init(&b);
 
 	while (i < n) {
@@ -527,6 +568,26 @@ char *html_to_text_links(const char *h, long n, long *outlen, MLINK **lk, short 
 			}
 			tl = (h + j) - t;
 			i = j + 1;
+			if (hid) {
+				/* inside a hidden element: only its own name's tags counted */
+				if (tl > 0 && tag_name(t, tl) == hidl && !strncasecmp(t, hid, hidl) && t[tl - 1] != '/') {
+					if (close)
+						hidn--;
+					else
+						hidn++;
+					if (!hidn)
+						hid = 0;
+				}
+				continue;
+			}
+			if (!close && !skip && tl > 0 && t[tl - 1] != '/' && hidden_el(t, tl) && tag_name(t, tl) > 0 &&
+			    !tag_is(t, tl, "img") && !tag_is(t, tl, "br") && !tag_is(t, tl, "hr") &&
+			    !tag_is(t, tl, "input") && !tag_is(t, tl, "meta") && !tag_is(t, tl, "link")) {
+				hid = t;
+				hidl = tag_name(t, tl);
+				hidn = 1;
+				continue;
+			}
 			if (tag_is(t, tl, "style") || tag_is(t, tl, "script") || tag_is(t, tl, "head") ||
 			    tag_is(t, tl, "title")) {
 				skip = close ? 0 : 1;
@@ -613,7 +674,7 @@ char *html_to_text_links(const char *h, long n, long *outlen, MLINK **lk, short 
 			}
 			continue;
 		}
-		if (skip) {
+		if (skip || hid) {
 			i++;
 			continue;
 		}

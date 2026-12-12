@@ -221,6 +221,22 @@ static void t_mime(void)
 		free(t);
 	}
 	{
+		/* a shop's dispatch note: its inbox preview line in a hidden div,
+		   padded with invisible characters (a user's fault, 12 Dec 2026:
+		   rows of '?' above the message); none of it shown, nor a hidden
+		   span, an Outlook-hidden table, nor elements nested inside them */
+		long n;
+		const char *h = "<body><img src=\"x.gif\" alt=\"\" /><div style=\"display:none;font-size:1px;"
+				"max-height:0px;opacity:0;overflow:hidden;\">Sent: 1 parcel&#847; &zwnj; &nbsp; &#8199; &shy;"
+				"&#847; &zwnj; &nbsp; &#8199; &shy;<div>inner</div>&#847; &zwnj;</div>"
+				"<span style=\"visibility: hidden\">ghost</span><table style='mso-hide:all'><tr><td>"
+				"outlook</td></tr></table><p>Your parcel was sent!</p><div style=\"display:block\">Track it</div>"
+				"<div style=\"display: none\"/>after</body>";
+		char *t = html_to_text(h, strlen(h), &n);
+		CHECK(!strcmp(t, "Your parcel was sent!\n\nTrack it\nafter"), "html hidden: [%s]", t);
+		free(t);
+	}
+	{
 		char name[64], email[64];
 		addr_split("\"Cohen, Dana\" <dana@example.com>", name, 64, email, 64);
 		CHECK(!strcmp(name, "Cohen, Dana") && !strcmp(email, "dana@example.com"), "addr_split %s|%s", name, email);

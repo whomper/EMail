@@ -92,45 +92,53 @@ typedef struct {
 static void told(ROWS *r, long y);
 
 /* a row of pens into the screen's planes */
+/* each pen's bits spread a byte apart: planes 0-3 (and, from pen >> 4,
+   4-7), so 8 pixels take one shift and one or a long, each byte then a
+   plane's 8 bits (a bit a plane a pixel was 2.2 s of a 582 x 437 picture
+   in 16 colours on a stock Falcon) */
+static const unsigned long spread[16] = {
+	0x00000000UL, 0x00000001UL, 0x00000100UL, 0x00000101UL, 0x00010000UL, 0x00010001UL, 0x00010100UL, 0x00010101UL,
+	0x01000000UL, 0x01000001UL, 0x01000100UL, 0x01000101UL, 0x01010000UL, 0x01010001UL, 0x01010100UL, 0x01010101UL
+};
+
+/* a row of pens into the screen's planes */
 static void pens_row(ROWS *r, long y, const unsigned char *pens)
 {
 	const PV_JOB *j = r->job;
-	int x, w = j->w;
+	int w = j->w, planes = j->planes, k, q, n;
+	long step, plane;
+	unsigned char *at;
 	if (j->form == PV_INTERLEAVED) {
-		long stride = (long)j->wdwidth * 2 * j->planes;
-		unsigned char *at = j->out + y * stride;
-		int k, g, step = j->planes * 2;
-		for (k = 0; k < j->planes; k++) {
-			unsigned char *b = at + k * 2;
-			unsigned short acc = 0;
-			for (x = 0, g = 0; x < w; x++) {
-				acc = (unsigned short)(acc << 1 | (pens[x] >> k & 1));
-				if ((x & 15) == 15) {
-					b[g * step] = (unsigned char)(acc >> 8);
-					b[g * step + 1] = (unsigned char)acc;
-					g++;
-				}
-			}
-			if (w & 15) {
-				acc = (unsigned short)(acc << (16 - (w & 15)));
-				b[g * step] = (unsigned char)(acc >> 8);
-				b[g * step + 1] = (unsigned char)acc;
-			}
-		}
+		step = planes * 2L;	/* a group of 16 pixels' words */
+		plane = 2;
+		at = j->out + y * (long)j->wdwidth * step;
 	} else {
-		long plane = (long)j->wdwidth * 2 * j->h;
-		unsigned char *at = j->out + y * j->wdwidth * 2;
-		int k;
-		for (k = 0; k < j->planes; k++) {
-			unsigned char *b = at + k * plane, acc = 0;
-			for (x = 0; x < w; x++) {
-				acc = (unsigned char)(acc << 1 | (pens[x] >> k & 1));
-				if ((x & 7) == 7)
-					*b++ = acc;
+		step = 0;
+		plane = (long)j->wdwidth * 2 * j->h;
+		at = j->out + y * (long)j->wdwidth * 2;
+	}
+	for (q = 0; q * 8 < w; q++) {
+		const unsigned char *p = pens + q * 8;
+		unsigned long lo = 0, hi = 0;
+		unsigned char *b = step ? at + (q >> 1) * step + (q & 1) : at + q;
+		n = w - q * 8 < 8 ? w - q * 8 : 8;
+		if (planes <= 4) {
+			for (k = 0; k < n; k++)
+				lo = lo << 1 | spread[p[k] & 15];
+		} else {
+			for (k = 0; k < n; k++) {
+				lo = lo << 1 | spread[p[k] & 15];
+				hi = hi << 1 | spread[p[k] >> 4];
 			}
-			if (w & 7)
-				*b = (unsigned char)(acc << (8 - (w & 7)));
 		}
+		if (n < 8) {
+			lo <<= 8 - n;
+			hi <<= 8 - n;
+		}
+		for (k = 0; k < planes && k < 4; k++)
+			b[k * plane] = (unsigned char)(lo >> (8 * k));
+		for (; k < planes; k++)
+			b[k * plane] = (unsigned char)(hi >> (8 * (k - 4)));
 	}
 	told(r, y);
 }

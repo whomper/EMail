@@ -7,28 +7,49 @@
  * common/atari/tos.c's (two divu.w for a divisor of 16 bits); the multiply
  * three mulu.w.
  */
-unsigned long __mulsi3(unsigned long a, unsigned long b);
 unsigned long __udivsi3(unsigned long a, unsigned long b);
 unsigned long __umodsi3(unsigned long a, unsigned long b);
 long __divsi3(long a, long b);
 long __modsi3(long a, long b);
 
-/* mulu.w by hand: gcc makes (unsigned long)short * short into a call to
-   __mulsi3 itself, which recursed here until the stack ran out */
-static unsigned long mulu16(unsigned short x, unsigned short y)
-{
-	unsigned long r = x;
-	__asm__("mulu.w %1,%0" : "+d"(r) : "d"(y));
-	return r;
-}
-
-unsigned long __mulsi3(unsigned long a, unsigned long b)
-{
-	unsigned short al = (unsigned short)a, ah = (unsigned short)(a >> 16);
-	unsigned short bl = (unsigned short)b, bh = (unsigned short)(b >> 16);
-	unsigned long mid = mulu16(ah, bl) + mulu16(al, bh);
-	return mulu16(al, bl) + (mid << 16);
-}
+/* a * b, the low 32 bits: one mulu.w when both fit in 16 bits (most of
+   them: the DSP JPEG's feed spent 1.6 s of a 1280 x 960 picture here),
+   else three. In assembler: gcc made (unsigned long)short * short in C
+   into a call to __mulsi3 itself, which recursed until the stack ran out */
+#ifndef __mcoldfire__
+__asm__(
+	"	.text\n"
+	"	.globl	__mulsi3\n"
+	"__mulsi3:\n"
+	"	move.l	4(%sp),%d0\n"
+	"	move.l	8(%sp),%d1\n"
+	"	move.l	%d0,%a0\n"		/* (a0, a1: the caller's to lose) */
+	"	move.l	%d1,%a1\n"
+	"	swap	%d0\n"
+	"	swap	%d1\n"
+	"	or.w	%d0,%d1\n"
+	"	bne.s	1f\n"
+	"	move.l	%a0,%d0\n"		/* both below 65536 */
+	"	move.l	%a1,%d1\n"
+	"	mulu.w	%d1,%d0\n"
+	"	rts\n"
+	"1:	move.l	%a0,%d0\n"
+	"	move.l	%a1,%d1\n"
+	"	move.l	%d2,-(%sp)\n"
+	"	move.l	%d0,%d2\n"
+	"	swap	%d2\n"			/* ah */
+	"	mulu.w	%d1,%d2\n"		/* ah * bl */
+	"	swap	%d1\n"			/* bh */
+	"	mulu.w	%d0,%d1\n"		/* bh * al */
+	"	add.w	%d1,%d2\n"		/* the middle's low word is all that counts */
+	"	swap	%d2\n"
+	"	clr.w	%d2\n"
+	"	move.l	%a1,%d1\n"
+	"	mulu.w	%d1,%d0\n"		/* al * bl */
+	"	add.l	%d2,%d0\n"
+	"	move.l	(%sp)+,%d2\n"
+	"	rts\n");
+#endif
 
 static unsigned long udivmod(unsigned long n, unsigned long d, unsigned long *rem)
 {
