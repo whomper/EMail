@@ -4170,46 +4170,46 @@ static long gif_u16(const unsigned char *b)
 	return b[0] | (long) b[1] << 8;
 }
 
-/* the dictionary and the bits, for both passes */
+/* the dictionary, and where the rows go, for both passes */
 typedef struct {
 	unsigned short pre[4096], len[4096];
 	unsigned char suf[4096], fst[4096], hi[4096], stk[4097];
-	const unsigned char *d;
-	long n, pos;
-	unsigned long acc;
-	int bits, blk;
+	SCALER *sc;
+	unsigned char *row, *to;	/* a row's RGBA; the rows held */
+	const unsigned char *pal;
+	int trans, lace;
+	long w;
 	/* interlaced: the even rows (passes 1-3) held, ev of them, the first
-	   c1 and c2 from passes 1 and 2; ny the next row out */
-	long ev, c1, c2, ny;
+	   c1 and c2 from passes 1 and 2; ny the next row out, r the rows made */
+	long ev, c1, c2, ny, r;
 } GIF_LZW;
 
-/* the next code, or -1 at a block cut short (libnsgif's) */
-static int gif_code(GIF_LZW *z, int size)
-{
-	int c;
-	while (z->bits < size) {
-		if (z->blk == 0) {
-			if (z->pos >= z->n || z->d[z->pos] == 0 || z->pos + 1 + z->d[z->pos] > z->n)
-				return -1;
-			z->blk = z->d[z->pos++];
-		}
-		z->acc |= (unsigned long) z->d[z->pos++] << z->bits;
-		z->bits += 8;
-		z->blk--;
-	}
-	c = (int) (z->acc & ((1UL << size) - 1));
-	z->acc >>= size;
-	z->bits -= size;
-	return c;
-}
+/* the next code into c from the frame's sub-blocks (the bits in locals,
+   for the 68000's registers); a block cut short: libnsgif's (return 0) */
+#define GIF_CODE(c, size) do { \
+	while (bits < (size)) { \
+		if (blk == 0) { \
+			if (pos >= n || d[pos] == 0 || pos + 1 + d[pos] > n) \
+				return 0; \
+			blk = d[pos++]; \
+		} \
+		acc |= (unsigned long) d[pos++] << bits; \
+		bits += 8; \
+		blk--; \
+	} \
+	(c) = (int) (acc & ((1UL << (size)) - 1)); \
+	acc >>= (size); \
+	bits -= (size); \
+} while (0)
 
 /* a row of colour indexes out as RGBA to the scaler: 0 stopped */
-static int gif_out(SCALER *sc, unsigned char *row, const unsigned char *s, long w,
-		   const unsigned char *pal, int trans)
+static int gif_out(GIF_LZW *z, const unsigned char *s)
 {
-	unsigned char *o = row;
+	const unsigned char *pal = z->pal;
+	unsigned char *o = z->row;
+	int trans = z->trans;
 	long x;
-	for (x = 0; x < w; x++, o += 4) {
+	for (x = 0; x < z->w; x++, o += 4) {
 		int v = s[x];
 		if (v == trans) {
 			o[0] = o[1] = o[2] = o[3] = 0;
@@ -4220,50 +4220,54 @@ static int gif_out(SCALER *sc, unsigned char *row, const unsigned char *s, long 
 			o[3] = 255;
 		}
 	}
-	return sc_row(sc, row);
-}
-
-/* an interlaced frame's even row y: where passes 1-3 put it */
-static long gif_even(const GIF_LZW *z, long y)
-{
-	return y % 8 == 0 ? y / 8 : y % 8 == 4 ? z->c1 + y / 8 : z->c1 + z->c2 + y / 4;
+	return sc_row(z->sc, z->row);
 }
 
 /* an interlaced frame's held even rows out, up to before row y: 0 stopped */
-static int gif_held(GIF_LZW *z, long y, SCALER *sc, unsigned char *row, const unsigned char *to,
-		    long w, const unsigned char *pal, int trans)
+static int gif_held(GIF_LZW *z, long y)
 {
-	for (; z->ny < y; z->ny++)
-		if (!gif_out(sc, row, to + gif_even(z, z->ny) * w, w, pal, trans))
+	for (; z->ny < y; z->ny++) {
+		long e = z->ny % 8 == 0 ? z->ny / 8 : z->ny % 8 == 4 ? z->c1 + z->ny / 8 :
+		         z->c1 + z->c2 + z->ny / 4;
+		if (!gif_out(z, z->to + e * z->w))
 			return 0;
+	}
 	return 1;
 }
 
-/* the frame's codes from pos. check (to NULL): every code good, every colour
-   in the table and the whole frame there, by each string's length, highest
-   colour and first colour, not its pixels: 1 or 0 (libnsgif's). Decode: the
-   pixels a row at a time out through the scaler; an interlaced frame's
-   even rows (its passes 1-3) held in to until pass 4's odd rows come
-   between them (to: ev + 1 rows, the last for the odd row): 1, or -1
-   stopped */
-static int gif_lzw(GIF_LZW *z, long pos, int m, long w, long total, long npal,
-		   unsigned char *to, int lace, SCALER *sc, unsigned char *row,
-		   const unsigned char *pal, int trans)
+/* a row made at cur: out through the scaler, or an interlaced frame's
+   even row held (its odd rows, pass 4's, out as they come after the even
+   row above each); the next row's place, or NULL stopped. Once a row, out
+   of the decoder's loop (the 68030's 256 bytes of instruction cache) */
+static unsigned char *__attribute__((noinline)) gif_row(GIF_LZW *z, unsigned char *cur)
 {
-	int clear = 1 << m, next = clear + 2, size = m + 1, prev = -1, first = 0, k;
-	long out = 0, x = 0, r = 0;
-	unsigned char *cur = to;
-	z->pos = pos;
-	z->acc = 0;
-	z->bits = z->blk = 0;
+	if (!z->lace)
+		return gif_out(z, cur) ? cur : NULL;
+	if (z->r >= z->ev) {
+		long y = 2 * (z->r - z->ev) + 1;
+		if (!gif_held(z, y) || !gif_out(z, cur))
+			return NULL;
+		z->ny = y + 1;
+	}
+	z->r++;
+	return z->to + (z->r < z->ev ? z->r : z->ev) * z->w;
+}
+
+/* the frame's codes from pos checked: every code good, every colour in the
+   table and the whole frame there, by each string's length, highest colour
+   and first colour, not its pixels: 1, or 0 (libnsgif's) */
+static int gif_check(GIF_LZW *z, const unsigned char *d, long n, long pos, int m, long total, long npal)
+{
+	int clear = 1 << m, next = clear + 2, size = m + 1, prev = -1, bits = 0, blk = 0, k;
+	unsigned long acc = 0;
+	long out = 0;
 	for (k = 0; k < clear; k++) {
-		z->suf[k] = z->fst[k] = z->hi[k] = (unsigned char) k;
+		z->fst[k] = z->hi[k] = (unsigned char) k;
 		z->len[k] = 1;
 	}
 	while (out < total) {
-		int c = gif_code(z, size), code, sp = 0, hi, len, fst;
-		if (c < 0)
-			return 0;
+		int c, hi, fst;
+		GIF_CODE(c, size);
 		if (c == clear) {
 			next = clear + 2;
 			size = m + 1;
@@ -4275,77 +4279,88 @@ static int gif_lzw(GIF_LZW *z, long pos, int m, long w, long total, long npal,
 		if (prev < 0) {
 			if (c > clear || c >= npal)
 				return 0;
-			first = prev = c;
-			if (to == NULL) {
-				out++;
-				continue;
-			}
-			z->stk[sp++] = (unsigned char) c;
+			prev = c;
+			out++;
+			continue;
+		}
+		if (c > next || (c == next && next >= 4096))
+			return 0;
+		/* its length, its highest colour, its first */
+		if (c == next) {
+			fst = z->fst[prev];
+			hi = z->hi[prev] > fst ? z->hi[prev] : fst;
+			out += z->len[prev] + 1;
 		} else {
-			if (c > next || (c == next && next >= 4096))
+			fst = z->fst[c];
+			hi = z->hi[c];
+			out += z->len[c];
+		}
+		if (hi >= npal)
+			return 0;
+		if (next < 4096) {
+			z->len[next] = (unsigned short) (z->len[prev] + 1);
+			z->fst[next] = z->fst[prev];
+			z->hi[next] = (unsigned char) (z->hi[prev] > fst ? z->hi[prev] : fst);
+			if (++next == 1 << size && size < 12)
+				size++;
+		}
+		prev = c;
+	}
+	return 1;
+}
+
+/* the frame's pixels from pos, checked, a row at a time to gif_row: 1, or
+   -1 stopped (0: as the check, never) */
+static int gif_decode(GIF_LZW *z, const unsigned char *d, long n, long pos, int m, long total)
+{
+	int clear = 1 << m, next = clear + 2, size = m + 1, prev = -1, first = 0, bits = 0, blk = 0, k;
+	unsigned long acc = 0;
+	long out = 0, x = 0, w = z->w;
+	unsigned short *pre = z->pre;
+	unsigned char *suf = z->suf, *stk = z->stk, *cur = z->to;
+	for (k = 0; k < clear; k++)
+		suf[k] = (unsigned char) k;
+	while (out < total) {
+		int c, code, sp = 0;
+		GIF_CODE(c, size);
+		if (c == clear) {
+			next = clear + 2;
+			size = m + 1;
+			prev = -1;
+			continue;
+		}
+		if (c == clear + 1 || c > next || (prev < 0 && c > clear))
+			return 0;
+		if (prev < 0) {
+			stk[sp++] = (unsigned char) (first = c);
+		} else {
+			if (c == next && next >= 4096)
 				return 0;
-			if (to == NULL) {
-				/* its length, its highest colour, its first */
-				if (c == next) {
-					len = z->len[prev] + 1;
-					fst = z->fst[prev];
-					hi = z->hi[prev] > fst ? z->hi[prev] : fst;
-				} else {
-					len = z->len[c];
-					fst = z->fst[c];
-					hi = z->hi[c];
-				}
-				if (hi >= npal)
-					return 0;
-				if (next < 4096) {
-					z->len[next] = (unsigned short) (z->len[prev] + 1);
-					z->fst[next] = z->fst[prev];
-					z->hi[next] = (unsigned char) (z->hi[prev] > fst ? z->hi[prev] : fst);
-					if (++next == 1 << size && size < 12)
-						size++;
-				}
-				out += len;
-				prev = c;
-				continue;
-			}
 			code = c;
 			if (c == next) {
-				z->stk[sp++] = (unsigned char) first;
+				stk[sp++] = (unsigned char) first;
 				code = prev;
 			}
 			while (code >= clear) {
-				z->stk[sp++] = z->suf[code];
-				code = z->pre[code];
+				stk[sp++] = suf[code];
+				code = pre[code];
 			}
-			z->stk[sp++] = (unsigned char) (first = code);
+			stk[sp++] = (unsigned char) (first = code);
 			if (next < 4096) {
-				z->pre[next] = (unsigned short) prev;
-				z->suf[next] = (unsigned char) first;
+				pre[next] = (unsigned short) prev;
+				suf[next] = (unsigned char) first;
 				if (++next == 1 << size && size < 12)
 					size++;
 			}
-			prev = c;
 		}
+		prev = c;
 		while (sp > 0 && out < total) {
-			cur[x++] = z->stk[--sp];
+			cur[x++] = stk[--sp];
 			out++;
 			if (x == w) {
 				x = 0;
-				if (!lace) {
-					if (!gif_out(sc, row, cur, w, pal, trans))
-						return -1;
-					continue;
-				}
-				if (r >= z->ev) {
-					/* pass 4's row 2 (r - ev) + 1, after the even one above it */
-					long y = 2 * (r - z->ev) + 1;
-					if (!gif_held(z, y, sc, row, to, w, pal, trans) ||
-					    !gif_out(sc, row, cur, w, pal, trans))
-						return -1;
-					z->ny = y + 1;
-				}
-				r++;
-				cur = to + (r < z->ev ? r : z->ev) * w;
+				if ((cur = gif_row(z, cur)) == NULL)
+					return -1;
 			}
 		}
 	}
@@ -4410,19 +4425,21 @@ static int gif_own(const unsigned char *d, long n, PIC *p, SCALER *sc, long max_
 		return 0;
 	if ((z = malloc(sizeof *z)) == NULL)
 		return 0;
-	z->d = d;
-	z->n = n;
 	/* checked first, so that a frame libnsgif must decide never reaches the
 	   scaler; then only a row held (an 800 x 600 frame's 469 KB not), or
 	   an interlaced frame's even rows */
-	if (gif_lzw(z, pos, m, w, w * h, npal, NULL, 0, NULL, NULL, NULL, -1) != 1) {
+	if (gif_check(z, d, n, pos, m, w * h, npal) != 1) {
 		free(z);
 		return 0;
 	}
+	z->w = w;
+	z->pal = pal;
+	z->trans = trans;
+	z->lace = lace;
 	z->c1 = (h + 7) / 8;
 	z->c2 = (h + 3) / 8;
 	z->ev = (h + 1) / 2;
-	z->ny = 0;
+	z->ny = z->r = 0;
 	if (trans < 0) {
 		/* solid: no alpha to keep (the scaler writes none, NULL) */
 		free(p->alpha);
@@ -4437,10 +4454,13 @@ static int gif_own(const unsigned char *d, long n, PIC *p, SCALER *sc, long max_
 		*why = PIC_MEMORY;
 		return -1;
 	}
+	z->sc = sc;
+	z->to = to;
+	z->row = row;
 	p->how = PIC_GIF;
-	r = gif_lzw(z, pos, m, w, w * h, npal, to, lace, sc, row, pal, trans);
+	r = gif_decode(z, d, n, pos, m, w * h);
 	/* an interlaced frame's even rows after its last odd one */
-	if (r == 1 && lace && !gif_held(z, h, sc, row, to, w, pal, trans))
+	if (r == 1 && lace && !gif_held(z, h))
 		r = -1;
 	free(z);
 	free(to);
