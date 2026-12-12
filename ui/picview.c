@@ -281,6 +281,17 @@ static int job_poll(void *u)
 	return !(v->stop && v->stop());
 }
 
+static long take_bytes;		/* the picture's, for job_take */
+
+static int job_take(void *u)
+{
+	PICVIEW *v = u;
+	if (!v->pic.fd_addr && !(v->pic.fd_addr = calloc(1, take_bytes)))
+		return 0;
+	v->job->out = v->pic.fd_addr;
+	return 1;
+}
+
 int picview_probe(PICVIEW *v, const char *path, short maxw, short maxh, int *why)
 {
 	int32_t w, h;
@@ -340,21 +351,18 @@ int picview_make(PICVIEW *v, int *why)
 	}
 	v->form = j->form;
 	memset(&v->pic, 0, sizeof(v->pic));
-	if (!(v->pic.fd_addr = calloc(1, bytes * v->h))) {
-		free(j);
-		*why = PIC_MEMORY;
-		return 0;
-	}
+	take_bytes = bytes * v->h;
 	v->pic.fd_w = j->wdwidth * 16;
 	v->pic.fd_h = v->h;
 	v->pic.fd_wdwidth = j->wdwidth;
 	v->pic.fd_nplanes = planes;
 	v->pic.fd_stand = j->form == PV_STANDARD;
-	j->out = v->pic.fd_addr;
+	j->out = NULL;
 	j->u = v;
 	j->rows = job_rows;
 	j->pens = job_pens;
 	j->poll = job_poll;
+	j->take = job_take;
 	v->job = j;
 	v->made = 0;
 	v->fill = 0;

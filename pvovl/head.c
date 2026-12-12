@@ -314,6 +314,11 @@ static int show(const PV_JOB *j, int *why)
 			*why = PIC_MEMORY;
 			goto out;
 		}
+		if (!j->take(j->u)) {
+			rows_close(&r, &pal);
+			*why = PIC_MEMORY;
+			goto out;
+		}
 		if ((fh = pf_open(j->path, 0)) >= 0) {
 			rc = pic_jpeg_rows(fill, &fh, j->w, j->h, row, &r, why);
 			pf_close(fh);
@@ -345,6 +350,10 @@ static int show(const PV_JOB *j, int *why)
 					rgb[j->own_reg[i]][k] = (unsigned char)((own[i][k] * 255L + 500) / 1000);
 			}
 		}
+	}
+	if (!j->take(j->u)) {
+		*why = PIC_MEMORY;
+		goto out;
 	}
 	if (!rows_open(&r, j, &pal, rgb)) {
 		rows_close(&r, &pal);

@@ -55,7 +55,7 @@ typedef struct {
 	int16_t own;
 	uint8_t own_reg[64];
 	uint8_t *out;			/* the picture, zeroed: wdwidth * 2 * planes * h bytes (planes 1-8),
-					   wdwidth * 16 * bytes a pixel * h (more) */
+					   wdwidth * 16 * bytes a pixel * h (more); NULL until take() */
 	void *u;			/* the program's, for the callbacks */
 	/* rows 0 .. y - 1 are made (PV_INTERLEAVED and PV_TRUECOLOUR: they
 	   may be drawn); called now and then, and with h at the end */
@@ -65,6 +65,10 @@ typedef struct {
 	void (*pens)(void *u, int n, const int16_t rgb[][3]);
 	/* called now and then while decoding: 0 stops it (Esc) */
 	int (*poll)(void *u);
+	/* out taken, once, before the first row (after a whole picture's
+	   decoding, so that the two never want the memory together): 1, or
+	   0 (no memory) */
+	int (*take)(void *u);
 } PV_JOB;
 
 /* the window's contents (picview.h), each call on the program's PICVIEW,
