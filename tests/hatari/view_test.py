@@ -496,6 +496,13 @@ try:
     time.sleep(3)
     r.key(K["HOME"], shift=True)                       # the Inbox's foot: 06-pictures.eml
     time.sleep(15)
+    if PICS:    # a measured message of a megabyte: the mouse left alone until it is
+        end = time.time() + 1500    # all on the Atari (the info line empty again: the
+        while time.time() < end:    # pointer moved while EMail is busy loses its place)
+            im = Image.open(r.shot("f0-wait")).convert("L")
+            if all(im.getpixel((x, y)) > 128 for x in range(16, 600, 2) for y in range(44, 58)):
+                break
+            time.sleep(15)
     r.shot("f0-corpus")
     names = () if machine.startswith("ST-1") else tuple(PICNAMES) if PICS else \
         ("poster.png", "logo.png", "banner.gif", "hall.gif", "stage.jpg", "badge.jpg")   # 1 MB: none shown
@@ -513,10 +520,6 @@ try:
             r.proc.stdin.write(b"profile cycles 60\nc\n")
             r.proc.stdin.flush()
         r.click(*attach(k))
-        if PICS and k == 0:     # a measured message of a megabyte: its first picture
-            end = time.time() + 1500    # opens once the message is all on the Atari
-            while not wait_console("VIEW open", mark, 20) and time.time() < end:
-                r.click(*attach(k))
         if prof:
             # the overlay's place known once loaded: a break at its rows_close,
             # set now (a FIFO command starts the profile again: the decode and
