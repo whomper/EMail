@@ -247,6 +247,12 @@ def near(c, want, tol=90):
     return all(abs(a - b) <= tol for a, b in zip(c, want))
 
 
+def magentaish(c):
+    """magenta, or the screen's nearest pen to it: NVDI's 16 colours on a TT
+    have no (255, 0, 255), and its nearest is (238, 51, 153)"""
+    return near(c, MAGENTA) or (c[0] >= 170 and c[2] >= 120 and c[1] <= 100)
+
+
 def colour(shot, box, fx, fy):
     """the commonest colour in a 9x9 square at (fx, fy) of the work area"""
     im = Image.open(shot).convert("RGB")
@@ -387,7 +393,7 @@ try:
         if box:
             left, right = colour(shot, box, 0.25, 0.5), colour(shot, box, 0.75, 0.5)
             ccheck("... white where it is clear", near(left, WHITE, 40), str(left))
-            ccheck("... magenta where it isn't", near(right, MAGENTA), str(right))
+            ccheck("... magenta where it isn't", magentaish(right), str(right))
         mark = len(console())
         r.click(*attach(3))
         got = wait_console("VIEW open", mark, 90)
