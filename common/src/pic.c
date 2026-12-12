@@ -4172,13 +4172,13 @@ static long gif_u16(const unsigned char *b)
 
 /* the dictionary, and where the rows go, for both passes */
 typedef struct {
-	unsigned short pre[4096], len[4096];
-	unsigned char suf[4096], fst[4096], hi[4096], stk[4097];
+	unsigned short pre[4096];
+	unsigned char suf[4096], stk[4097];
 	SCALER *sc;
 	unsigned char *row, *to;	/* a row's RGBA; the rows held */
 	const unsigned char *pal;
-	int trans, lace;
-	long w;
+	int trans, lace, bad;		/* bad: a colour past the table */
+	long w, npal;
 	/* interlaced: the even rows (passes 1-3) held, ev of them, the first
 	   c1 and c2 from passes 1 and 2; ny the next row out, r the rows made */
 	long ev, c1, c2, ny, r;
@@ -4202,15 +4202,20 @@ typedef struct {
 	bits -= (size); \
 } while (0)
 
-/* a row of colour indexes out as RGBA to the scaler: 0 stopped */
+/* a row of colour indexes out as RGBA to the scaler: 0 stopped, or a
+   colour past the table (z->bad) */
 static int gif_out(GIF_LZW *z, const unsigned char *s)
 {
 	const unsigned char *pal = z->pal;
 	unsigned char *o = z->row;
 	int trans = z->trans;
-	long x;
+	long x, npal = z->npal;
 	for (x = 0; x < z->w; x++, o += 4) {
 		int v = s[x];
+		if (v >= npal) {
+			z->bad = 1;
+			return 0;
+		}
 		if (v == trans) {
 			o[0] = o[1] = o[2] = o[3] = 0;
 		} else {
@@ -4253,65 +4258,10 @@ static unsigned char *__attribute__((noinline)) gif_row(GIF_LZW *z, unsigned cha
 	return z->to + (z->r < z->ev ? z->r : z->ev) * z->w;
 }
 
-/* the frame's codes from pos checked: every code good, every colour in the
-   table and the whole frame there, by each string's length, highest colour
-   and first colour, not its pixels: 1, or 0 (libnsgif's) */
-static int gif_check(GIF_LZW *z, const unsigned char *d, long n, long pos, int m, long total, long npal)
-{
-	int clear = 1 << m, next = clear + 2, size = m + 1, prev = -1, bits = 0, blk = 0, k;
-	unsigned long acc = 0;
-	long out = 0;
-	for (k = 0; k < clear; k++) {
-		z->fst[k] = z->hi[k] = (unsigned char) k;
-		z->len[k] = 1;
-	}
-	while (out < total) {
-		int c, hi, fst;
-		GIF_CODE(c, size);
-		if (c == clear) {
-			next = clear + 2;
-			size = m + 1;
-			prev = -1;
-			continue;
-		}
-		if (c == clear + 1)
-			return 0;
-		if (prev < 0) {
-			if (c > clear || c >= npal)
-				return 0;
-			prev = c;
-			out++;
-			continue;
-		}
-		if (c > next || (c == next && next >= 4096))
-			return 0;
-		/* its length, its highest colour, its first */
-		if (c == next) {
-			fst = z->fst[prev];
-			hi = z->hi[prev] > fst ? z->hi[prev] : fst;
-			out += z->len[prev] + 1;
-		} else {
-			fst = z->fst[c];
-			hi = z->hi[c];
-			out += z->len[c];
-		}
-		if (hi >= npal)
-			return 0;
-		if (next < 4096) {
-			z->len[next] = (unsigned short) (z->len[prev] + 1);
-			z->fst[next] = z->fst[prev];
-			z->hi[next] = (unsigned char) (z->hi[prev] > fst ? z->hi[prev] : fst);
-			if (++next == 1 << size && size < 12)
-				size++;
-		}
-		prev = c;
-	}
-	return 1;
-}
-
-/* the frame's pixels from pos, checked, a row at a time to gif_row: 1, or
-   -1 stopped (0: as the check, never) */
-static int gif_decode(GIF_LZW *z, const unsigned char *d, long n, long pos, int m, long total)
+/* the frame's pixels from pos a row at a time to gif_row: 1; 0 libnsgif's
+   (a code past the dictionary, the end too soon, a block cut short or a
+   colour past the table); -1 stopped */
+static int __attribute__((noinline)) gif_decode(GIF_LZW *z, const unsigned char *d, long n, long pos, int m, long total)
 {
 	int clear = 1 << m, next = clear + 2, size = m + 1, prev = -1, first = 0, bits = 0, blk = 0, k;
 	unsigned long acc = 0;
@@ -4360,7 +4310,7 @@ static int gif_decode(GIF_LZW *z, const unsigned char *d, long n, long pos, int 
 			if (x == w) {
 				x = 0;
 				if ((cur = gif_row(z, cur)) == NULL)
-					return -1;
+					return z->bad ? 0 : -1;
 			}
 		}
 	}
@@ -4425,14 +4375,12 @@ static int gif_own(const unsigned char *d, long n, PIC *p, SCALER *sc, long max_
 		return 0;
 	if ((z = malloc(sizeof *z)) == NULL)
 		return 0;
-	/* checked first, so that a frame libnsgif must decide never reaches the
-	   scaler; then only a row held (an 800 x 600 frame's 469 KB not), or
-	   an interlaced frame's even rows */
-	if (gif_check(z, d, n, pos, m, w * h, npal) != 1) {
-		free(z);
-		return 0;
-	}
+	/* only a row held (an 800 x 600 frame's 469 KB not), or an interlaced
+	   frame's even rows; a frame libnsgif must decide found on the way,
+	   the scaler and the picture then as they were */
 	z->w = w;
+	z->npal = npal;
+	z->bad = 0;
 	z->pal = pal;
 	z->trans = trans;
 	z->lace = lace;
@@ -4461,13 +4409,27 @@ static int gif_own(const unsigned char *d, long n, PIC *p, SCALER *sc, long max_
 	r = gif_decode(z, d, n, pos, m, w * h);
 	/* an interlaced frame's even rows after its last odd one */
 	if (r == 1 && lace && !gif_held(z, h))
-		r = -1;
+		r = z->bad ? 0 : -1;
 	free(z);
 	free(to);
 	free(row);
-	if (r != 1) {
-		*why = r < 0 ? PIC_STOPPED : PIC_DAMAGED;
+	if (r < 0) {
+		*why = PIC_STOPPED;
 		return -1;
+	}
+	if (r == 0) {
+		/* libnsgif's after all: the scaler and the picture as pic_decode
+		   left them (its alpha again, if a solid frame's was let go) */
+		sc_free(sc);
+		memset(sc, 0, sizeof *sc);
+		if (p->alpha == NULL && (p->alpha = malloc((size_t) p->w * p->h)) == NULL) {
+			*why = PIC_MEMORY;
+			return -1;
+		}
+		memset(p->alpha, 0, (size_t) p->w * p->h);
+		memset(p->px, 0, (size_t) p->w * p->h * 2);
+		p->how = 0;
+		return 0;
 	}
 	return 1;
 }
