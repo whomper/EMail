@@ -903,7 +903,10 @@ a picture keeps up to 64 colours of its own while its window is in front.
 The pictures are shown by `EMAILPIC.OVL`, which sits beside `EMAIL.PRG`
 and is loaded only while a picture is shown, so EMail needs no more
 memory the rest of the time. Without it a click saves the picture, as
-before, after an alert saying it is missing. The attachment is written to
+before, after an alert saying it is missing. When there isn't the memory
+to show a picture (on a 1 MB ST, or a very large picture), an alert says
+so and offers **Save as...**, which saves it as a click did before.
+The attachment is written to
 `VIEW.TMP` in EMail's folder while its window is open; that file is taken
 away when it closes.
 

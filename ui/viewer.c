@@ -85,7 +85,8 @@ static void beside(char *out, int size, const char *file)
 	strncat(out, file, size - strlen(out) - 1);
 }
 
-/* EMAILPIC.OVL loaded: 1, or 0 with the alert said (2 when it is missing) */
+/* EMAILPIC.OVL loaded: 1, or 0 with the alert said (2 when it is missing,
+   3 without its alert when the memory can't hold it) */
 static int ovl_get(void)
 {
 	OVL_IMPORTS im;
@@ -113,8 +114,8 @@ static int ovl_get(void)
 	if (!image) {
 		nf_debug(later ? "VIEW ovl memory\n" : im.result == OVL_IMP_OTHER ? "VIEW ovl other\n" : "VIEW ovl damaged\n");
 		if (later)
-			alert(1, "[1][Not enough memory for " OVL_NAME ".][ OK ]");
-		else if (im.result == OVL_IMP_OTHER)
+			return 3;	/* viewer_open offers Save as */
+		if (im.result == OVL_IMP_OTHER)
 			alert(1, "[1][" OVL_NAME " doesn't suit this EMail: take the one from its release.][ OK ]");
 		else
 			alert(1, "[1][" OVL_NAME " is damaged: copy it again from EMail's release.][ OK ]");
@@ -251,6 +252,15 @@ void viewer_ontop(void)
 	}
 }
 
+/* not the memory to show it (a 1 MB ST): the picture saved instead, if
+   the user wants, as a click did before the viewer (decided 12 Dec 2026) */
+static void no_memory(short i)
+{
+	nf_debug("VIEW memory: Save as offered\n");
+	if (alert(1, "[1][Not enough memory to show|the picture.][Save as...|Cancel]") == 1)
+		reader_save_attachment(i);
+}
+
 void viewer_open(short i)
 {
 	short x, y, ww, wh, mw, mh;
@@ -265,6 +275,8 @@ void viewer_open(short i)
 	if (r != 1) {
 		if (r == 2)	/* no viewer here: the picture saved as before */
 			reader_save_attachment(i);
+		else if (r == 3)
+			no_memory(i);
 		return;
 	}
 	beside(path, sizeof(path), "view.tmp");
@@ -357,6 +369,8 @@ failed:
 		}
 		if (why == PIC_STOPPED)	/* Esc */
 			main_status("Stopped.");
+		else if (why == PIC_MEMORY)
+			no_memory(i);
 		else
 			alert(1, "[1][The picture can't be shown: %.40s.][ OK ]", words);
 	}

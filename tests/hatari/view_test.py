@@ -276,7 +276,37 @@ try:
     time.sleep(12)
     before = r.shot("a0-read")
 
-    if os.environ.get("VIEW_ONLY") != "corpus":      # VIEW_ONLY=corpus: case 6 alone
+    if machine.startswith("ST-1"):
+        # a 1 MB ST hasn't the memory to show a picture: a click offers Save as
+        # (decided 12 Dec 2026), Save as... saves it as 2.43's click did, Cancel nothing
+        mark = len(console())
+        r.click(*attach(0))
+        got = wait_console("VIEW memory: Save as offered", mark, 90)
+        time.sleep(2)
+        r.shot("m1-offer")
+        check("1 MB: a click on a JPEG offers Save as", got)
+        check("... no window", "VIEW open" not in console()[mark:])
+        r.key(K["RETURN"])                       # Save as...
+        time.sleep(4)
+        r.shot("m2-dialog")
+        r.key(K["RETURN"])                       # the dialog's Save
+        time.sleep(5)
+        check("... Save as saves it byte for byte", read("STAND.JPG") == STAND,
+              "%d bytes" % len(read("STAND.JPG") or b""))
+        check("... VIEW.TMP gone", tmp_gone())
+        mark = len(console())
+        r.click(*attach(2))
+        got = wait_console("VIEW memory: Save as offered", mark, 90)
+        time.sleep(2)
+        r.key(K["ESC"])                          # Cancel
+        time.sleep(4)
+        shot = r.shot("m3-cancel")
+        check("1 MB: a PNG offers Save as too", got)
+        check("... Cancel saves nothing", read("LOGO.PNG") is None)
+        check("... the reader as before", changed(before, shot, (232, Y0 - 72, 600, SH * SY - 10)) < 0.02,
+              "%.1f%%" % (100 * changed(before, shot, (232, Y0 - 72, 600, SH * SY - 10))))
+        check("... VIEW.TMP gone", tmp_gone())
+    elif os.environ.get("VIEW_ONLY") != "corpus":      # VIEW_ONLY=corpus: case 6 alone
         # 1: a click on STAND.JPG
         mark = len(console())
         r.click(*attach(0))
@@ -430,10 +460,22 @@ try:
         k = other.find(b"PVWO")
         other[k + 3] = ord("X")
         refused("other", bytes(other))
+        def save_as_offered():
+            # not the memory to show it: Save as... offered (Return), the dialog's Return saves
+            check("... Save as offered", "VIEW memory: Save as offered" in console())
+            r.shot("e-memory-save")
+            r.key(K["RETURN"])
+            time.sleep(5)
+            check("... the picture saved as", read("STAND.JPG") == STAND,
+                  "%d bytes" % len(read("STAND.JPG") or b""))
+
         if machine.startswith("Falcon-4") or machine.startswith("ST"):
             big = bytearray(good)
             big[10:14] = (0x3E0000).to_bytes(4, "big")     # its BSS: 3.9 MB
-            refused("memory", bytes(big))
+            p = rig.ci_path(hd, "STAND.JPG")
+            if os.path.exists(p):
+                os.remove(p)
+            refused("memory", bytes(big), save_as_offered)
         put(good)
         mark = len(console())
         r.click(*attach(3))
@@ -449,8 +491,8 @@ try:
     r.key(K["HOME"], shift=True)                       # the Inbox's foot: 06-pictures.eml
     time.sleep(15)
     r.shot("f0-corpus")
-    names = tuple(PICNAMES) if PICS else \
-        ("poster.png", "logo.png", "banner.gif", "hall.gif", "stage.jpg", "badge.jpg")
+    names = () if machine.startswith("ST-1") else tuple(PICNAMES) if PICS else \
+        ("poster.png", "logo.png", "banner.gif", "hall.gif", "stage.jpg", "badge.jpg")   # 1 MB: none shown
     prof = os.environ.get("VIEW_PROF")      # FILE: Hatari's profile of each picture made, FILE.NAME
     if prof:
         nm = subprocess.run(["m68k-linux-gnu-nm", os.path.join(ROOT, "build", "pvovl", "pvovl.elf")],
@@ -483,7 +525,7 @@ try:
         check("corpus %s shown" % n, got, ("%s x %s, %s, %.1f s" % (m[-1] + (secs,))) if m else
               ("failed: " + fail[-1][1]) if fail else "")
         if not got and fail:
-            r.key(K["RETURN"])
+            r.key(K["ESC"] if "VIEW memory" in console()[mark:] else K["RETURN"])   # Cancel the Save as offer
             time.sleep(2)
         r.key(K["ESC"])
         wait_console("VIEW closed", mark, 20)
