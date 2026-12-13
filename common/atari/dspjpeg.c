@@ -107,8 +107,7 @@ static void sup_put24(void)
 		if (!(HISR & 2) && !wait_bit(2))
 			return;
 		HTXH = b[0];
-		HTXM = b[1];
-		HTXL = b[2];
+		HTX16 = *(const unsigned short *)(b + 1);	/* M and L in one (the 68030 reads it unaligned) */
 		b += 3;
 	}
 }
