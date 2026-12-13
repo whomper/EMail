@@ -79,7 +79,7 @@ OBJS0   := $(OBJDIR)/crt0.o $(OBJDIR)/sting_s.o $(OBJDIR)/nf.o $(OBJDIR)/pad_nf.
 # libgcc's code and the program's end). Each is
 # common/atari/codepad.S, its symbols kept with -u
 KEEP := nf:194:0:0:0 pad_nf:0:0:252:0 util:194:183:0:0 conn:192:0:0:0 pad_conn:122:0:0:84 smtp:192:0:252:0 ovl:146:0:0:0 \
-	tos:60:0:4:0 net_tos:60:0:0:0 gem:122:0:254:252 crash:194:0:0:0 bigbuf:66:0:250:2 text:228:0:0:238 find:234:0:0:222 \
+	tos:60:0:4:0 net_tos:230:0:0:0 gem:122:0:254:252 crash:194:0:0:0 bigbuf:66:0:250:2 text:228:0:0:238 find:234:0:0:222 \
 	dialogs:144:0:0:114 av:218:0:0:252 aboutbox:160:0:252:0 iconify:0:232:0:234 dd:0:0:0:12 field:152:0:0:0 pad_main:132:0:0:0 \
 	draw:154:0:254:0 tooltip:22:0:0:0 aboutline:66:0:246:154 win:252:0:0:236 list:20:0:0:0 editor:244:0:0:248 people_ask:200:0:0:240 \
 	dialog:106:0:0:228 compose:140:0:0:142 notify:0:0:0:66 mbar:0:0:248:0 main:138:0:0:0 reader:228:244:228:0 about:208:0:0:0 \
