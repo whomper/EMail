@@ -211,6 +211,17 @@ These come from AERA-Atari's repo template and are the same in every app's CLAUD
 
 EMail is in maintenance mode while EWeb, EPDF and EPlay go to 1.0 (AERA-Atari, ATARI-APP-GUIDELINES.md,
 section 8; AERA-Atari 8ddb463). Until the owner ends it:
+- Done in 2.44 (13 Dec 2026, maintenance lifted for it): the picture viewer. A click on a JPEG, PNG or GIF
+  attachment opens it in a window of its own (EMAILPIC.OVL: common's pic.c, loaded per picture;
+  ui/viewer.c, ui/picview.c), View... in the row's menu, Save as from the viewer (^S);
+  on a 1 MB ST the offer to save instead (decided 12 Dec 2026). The PNG floor (common 68c2d425: a PNG under 65536
+  pixels is unfiltered on the 68030, the DSP above it); hidden HTML (display:none and the rest) left out, found by
+  the tag's colons (the ST's Hebrew letter had read +25 ms). `view_test.py`. The guide brought up to date with 2.43
+  and the viewer, checked against the candidate (decided 12 Dec 2026, AERA-Atari f2caf18). Cleared with it by the
+  hub (13 Dec 2026): on ST:mono Find left, a line down the letter and the corpus pictures message +10 to +15 ms in
+  every pair, the same work under gemprof; the ST start +0 to +25 ms, the loader's fixups. Known: `ui_test.py`'s
+  quick double click on Move to's Archive is flaky on Falcon-4:16 and ST:mono, as 2.43. Left out: the pic.c alpha
+  buffer only for a picture with alpha (a common patch after 2.44). Maintenance is back.
 - Done in 2.43 (10 Dec 2026, maintenance lifted for it): the message pane's header shows the chosen message's
   subject at once (`redraw_test.py`; since 2.37 it waited for a whole redraw). Accepted with it (decided 10 Dec
   2026): ST:mono a click 245 to 260 ms and Down 205 to 220; Falcon-4:16 a click 95 to 110, Down 75 to 85, the
