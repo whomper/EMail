@@ -1096,15 +1096,15 @@ static void scrollbar_press(WIN *w, short mx, short my)
 	pb_click(&bar_held, mx, my, bar_scroll, bar_goto);
 }
 
+static void divider_line(short *p);
+
 /* drag a divider; vertical: between folders and the rest */
 static void divider_drag(int vertical)
 {
 	short mx, my, last = -1, p[4], held;
-	GRECT lim = mwork;
 	wind_update(BEG_UPDATE);
 	wind_update(3);
 	graf_mouse(FLAT_HAND, 0);		/* as Claude ST's divider */
-	clip_on(&lim);
 	vswr_mode(vdi_h, 3);			/* XOR */
 	vsl_color(vdi_h, 1);
 	/* do..while: the press may have been reported only after the
@@ -1116,7 +1116,7 @@ static void divider_drag(int vertical)
 		if (pos != last) {
 			graf_mouse(M_OFF, 0);
 			if (last >= 0)
-				v_pline(vdi_h, 2, p);
+				divider_line(p);
 			if (vertical) {
 				p[0] = p[2] = mx;
 				p[1] = mwork.y;
@@ -1126,7 +1126,7 @@ static void divider_drag(int vertical)
 				p[2] = w_list.box.x + w_list.box.w - 1;
 				p[1] = p[3] = my;
 			}
-			v_pline(vdi_h, 2, p);
+			divider_line(p);
 			graf_mouse(M_ON, 0);
 			last = pos;
 		}
@@ -1134,7 +1134,7 @@ static void divider_drag(int vertical)
 	} while (held);
 	if (last >= 0) {
 		graf_mouse(M_OFF, 0);
-		v_pline(vdi_h, 2, p);
+		divider_line(p);
 		graf_mouse(M_ON, 0);
 	}
 	vswr_mode(vdi_h, 1);
@@ -1520,4 +1520,61 @@ void win_redraw_head(WIN *w)
 	skip_bar = w;
 	main_redraw(&w->box);
 	skip_bar = 0;
+}
+
+/* drawing outside a WM_REDRAW, once for each of window h's rectangles
+   within a, clipped to it: under a multitasking AES (MiNT with XaAES or
+   MyAES) another program's window may lie over ours (13 Dec 2026). The
+   caller holds BEG_UPDATE and has the mouse off */
+static void each_rect(short h, GRECT *a, void (*draw)(short *p), short *p)
+{
+	GRECT r;
+	if (h <= 0)
+		return;
+	wind_get(h, WF_FIRSTXYWH, &r.x, &r.y, &r.w, &r.h);
+	while (r.w > 0 && r.h > 0) {
+		GRECT c = r;
+		if (intersect(a, &c)) {
+			clip_on(&c);
+			draw(p);
+		}
+		wind_get(h, WF_NEXTXYWH, &r.x, &r.y, &r.w, &r.h);
+	}
+}
+
+static void invert_box(short *p)
+{
+	vr_recfl(vdi_h, p);
+}
+
+/* a button of a bar in window h pressed in or out: inverted inside its
+   frame (Find's row, the editor's bar) */
+void win_invert(short h, GRECT *r)
+{
+	short p[4];
+	p[0] = r->x + 1;
+	p[1] = r->y + 1;
+	p[2] = r->x + r->w - 2;
+	p[3] = r->y + r->h - 2;
+	wind_update(BEG_UPDATE);
+	graf_mouse(M_OFF, 0);
+	vswr_mode(vdi_h, 3);
+	vsf_interior(vdi_h, 1);
+	vsf_color(vdi_h, 1);
+	each_rect(h, r, invert_box, p);
+	vswr_mode(vdi_h, 1);
+	attr_forget();
+	graf_mouse(M_ON, 0);
+	wind_update(END_UPDATE);
+}
+
+/* the divider's line in XOR, through the main window's rectangles */
+static void xor_line(short *p)
+{
+	v_pline(vdi_h, 2, p);
+}
+
+static void divider_line(short *p)
+{
+	each_rect(main_h, &mwork, xor_line, p);
 }

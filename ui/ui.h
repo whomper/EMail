@@ -89,6 +89,7 @@ void win_redraw_lines(WIN *w, long first, long n);
 void win_sliders(WIN *w);
 void win_sliders_later(WIN *w);
 int win_shift(WIN *w, GRECT *a, short dy);
+void win_invert(short h, GRECT *r);	/* a bar's button pressed, through the rectangle list */
 int win_redraw_waiting(void);		/* the main window to draw at the next turn (a resize) */
 void win_redraw_now(void);
 int win_sliders_waiting(void);	/* the main window's slider to set at the next turn */

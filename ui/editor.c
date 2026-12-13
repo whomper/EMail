@@ -507,27 +507,6 @@ void editor_bar_redraw(void)
 	win_redraw(&w_editor, &r);
 }
 
-/* a button of the bar shown pressed (inverted) or not */
-static void eb_invert(GRECT *r)
-{
-	short p[4];
-	wind_update(BEG_UPDATE);
-	graf_mouse(M_OFF, 0);
-	clip_on(r);
-	p[0] = r->x + 1;
-	p[1] = r->y + 1;
-	p[2] = r->x + r->w - 2;
-	p[3] = r->y + r->h - 2;
-	vswr_mode(vdi_h, 3);
-	vsf_interior(vdi_h, 1);
-	vsf_color(vdi_h, 1);
-	vr_recfl(vdi_h, p);
-	vswr_mode(vdi_h, 1);
-	attr_forget();
-	graf_mouse(M_ON, 0);
-	wind_update(END_UPDATE);
-}
-
 /* a press on the bar: the button sinks while it is held and the pointer
    is on it, and acts when it is let go there (decided 9 Nov 2026: D32, 5.8);
    let go elsewhere, nothing happens */
@@ -539,19 +518,19 @@ static void bar_click(short mx, short my)
 		short x = mx, y = my, b = 1, k, in = 1;
 		if (!on_rect(&r, mx, my))
 			continue;
-		eb_invert(&r);
+		win_invert(w_editor.h, &r);
 		while (b & 1) {
 			int now;
 			evnt_timer_(10);
 			graf_mkstate(&x, &y, &b, &k);
 			now = on_rect(&r, x, y);
 			if (now != in) {
-				eb_invert(&r);
+				win_invert(w_editor.h, &r);
 				in = now;
 			}
 		}
 		if (in)
-			eb_invert(&r);
+			win_invert(w_editor.h, &r);
 		if (!in)
 			return;
 		switch (i) {
