@@ -237,6 +237,16 @@ static void t_mime(void)
 		free(t);
 	}
 	{
+		/* found by its colons: blanks before one, capitals, a link's colon
+		   first; nodisplay and a value that only starts with none are no match */
+		long n;
+		const char *h = "<p><a href=\"https://x.example/\" style=\"DISPLAY :  None\">gone</a>"
+				"<b style=\"nodisplay:none\">one</b> <i style=\"display:nonesuch\">two</i></p>";
+		char *t = html_to_text(h, strlen(h), &n);
+		CHECK(!strcmp(t, "one two"), "html hidden by colon: [%s]", t);
+		free(t);
+	}
+	{
 		char name[64], email[64];
 		addr_split("\"Cohen, Dana\" <dana@example.com>", name, 64, email, 64);
 		CHECK(!strcmp(name, "Cohen, Dana") && !strcmp(email, "dana@example.com"), "addr_split %s|%s", name, email);

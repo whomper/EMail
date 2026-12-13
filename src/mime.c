@@ -381,32 +381,36 @@ static int tag_is(const char *t, long tl, const char *name)
 
 static int blank(char c);
 
-/* prop, blanks, ':', blanks, then val, somewhere in the tag's text */
-static int css_has(const char *t, long tl, const char *prop, const char *val)
+/* the colon at c in the tag's text t: prop just before it (blanks between,
+   a word of its own) and val just after it (blanks between) */
+static int css_at(const char *t, long tl, long c, const char *prop, const char *val)
 {
-	long pl = (long)strlen(prop), vl = (long)strlen(val), i, k;
-	for (i = 0; i + pl <= tl; i++) {
-		if (strncasecmp(t + i, prop, pl) || (i && (isalnum((u8)t[i - 1]) || t[i - 1] == '-')))
-			continue;
-		for (k = i + pl; k < tl && blank(t[k]); k++)
-			;
-		if (k >= tl || t[k] != ':')
-			continue;
-		for (k++; k < tl && blank(t[k]); k++)
-			;
-		if (k + vl <= tl && !strncasecmp(t + k, val, vl) && (k + vl == tl || !isalnum((u8)t[k + vl])))
-			return 1;
-	}
-	return 0;
+	long pl = (long)strlen(prop), vl = (long)strlen(val), k = c;
+	while (k > 0 && blank(t[k - 1]))
+		k--;
+	if (k < pl || strncasecmp(t + k - pl, prop, pl) || (k > pl && (isalnum((u8)t[k - pl - 1]) || t[k - pl - 1] == '-')))
+		return 0;
+	for (k = c + 1; k < tl && blank(t[k]); k++)
+		;
+	return k + vl <= tl && !strncasecmp(t + k, val, vl) && (k + vl == tl || !isalnum((u8)t[k + vl]));
 }
 
 /* an element the sender hid: the inbox's preview line most often, padded
    with invisible characters to push the message's own text out of the
-   preview (display:none, visibility:hidden, Outlook's mso-hide:all) */
+   preview (display:none, visibility:hidden, Outlook's mso-hide:all). Only
+   the tag's colons looked at, found by memchr: a newsletter's every tag has
+   a style, and a pass over each for each property cost an ST 50 ms */
 static int hidden_el(const char *t, long tl)
 {
-	return css_has(t, tl, "display", "none") || css_has(t, tl, "visibility", "hidden") ||
-	       css_has(t, tl, "mso-hide", "all");
+	const char *p = memchr(t, ':', (size_t)tl);
+	while (p) {
+		long c = p - t;
+		if (css_at(t, tl, c, "display", "none") || css_at(t, tl, c, "visibility", "hidden") ||
+		    css_at(t, tl, c, "mso-hide", "all"))
+			return 1;
+		p = c + 1 < tl ? memchr(p + 1, ':', (size_t)(tl - c - 1)) : 0;
+	}
+	return 0;
 }
 
 /* the tag's name, its length: the letters and digits it starts with */
@@ -504,6 +508,42 @@ static void quote_mark(SBUF *b, short bq)
 	sb_addc(b, ' ');
 }
 
+/* a hidden element open: its name, its length, how deep (html_to_text's
+   skip 2 while it is). Kept here and looked at in hid_tag, a function of its
+   own: in html_to_text_links they took the registers its loop over each
+   character keeps (the Hebrew letter 25 ms more on an ST) */
+static const char *hid;
+static long hidl, hidn;
+
+/* the tag t (tl long, a closing one if close): 1 if it is in a hidden
+   element or starts one, 2 if it closes the one open, 0 if neither */
+static int __attribute__((noinline)) hid_tag(const char *t, long tl, int close)
+{
+	if (hid) {
+		/* inside a hidden element: only its own name's tags counted */
+		if (tl > 0 && tag_name(t, tl) == hidl && !strncasecmp(t, hid, hidl) && t[tl - 1] != '/') {
+			if (close)
+				hidn--;
+			else
+				hidn++;
+			if (!hidn) {
+				hid = 0;
+				return 2;
+			}
+		}
+		return 1;
+	}
+	if (tl > 0 && t[tl - 1] != '/' && hidden_el(t, tl) && tag_name(t, tl) > 0 &&
+	    !tag_is(t, tl, "img") && !tag_is(t, tl, "br") && !tag_is(t, tl, "hr") &&
+	    !tag_is(t, tl, "input") && !tag_is(t, tl, "meta") && !tag_is(t, tl, "link")) {
+		hid = t;
+		hidl = tag_name(t, tl);
+		hidn = 1;
+		return 1;
+	}
+	return 0;
+}
+
 /* the link of an <a> ends at the text's end b->len: kept when there is
    text on it, its blanks left out */
 static void link_end(SBUF *b, MLINK **lk, short *nlk, long at, char *url)
@@ -538,9 +578,8 @@ char *html_to_text_links(const char *h, long n, long *outlen, MLINK **lk, short 
 	long i = 0, link_at = 0;
 	short skip = 0, pre = 0, space = 0, nl = 2, bq = 0;
 	char *link = 0;		/* the <a href> open, from link_at */
-	const char *hid = 0;	/* a hidden element open: its name, its length, how deep */
-	long hidl = 0, hidn = 0;
 	sb_init(&b);
+	hid = 0;
 
 	while (i < n) {
 		u8 c = (u8)h[i];
@@ -568,25 +607,12 @@ char *html_to_text_links(const char *h, long n, long *outlen, MLINK **lk, short 
 			}
 			tl = (h + j) - t;
 			i = j + 1;
-			if (hid) {
-				/* inside a hidden element: only its own name's tags counted */
-				if (tl > 0 && tag_name(t, tl) == hidl && !strncasecmp(t, hid, hidl) && t[tl - 1] != '/') {
-					if (close)
-						hidn--;
-					else
-						hidn++;
-					if (!hidn)
-						hid = 0;
+			if (hid || (!close && !skip)) {
+				int r = hid_tag(t, tl, close);
+				if (r) {
+					skip = r == 1 ? 2 : 0;
+					continue;
 				}
-				continue;
-			}
-			if (!close && !skip && tl > 0 && t[tl - 1] != '/' && hidden_el(t, tl) && tag_name(t, tl) > 0 &&
-			    !tag_is(t, tl, "img") && !tag_is(t, tl, "br") && !tag_is(t, tl, "hr") &&
-			    !tag_is(t, tl, "input") && !tag_is(t, tl, "meta") && !tag_is(t, tl, "link")) {
-				hid = t;
-				hidl = tag_name(t, tl);
-				hidn = 1;
-				continue;
 			}
 			if (tag_is(t, tl, "style") || tag_is(t, tl, "script") || tag_is(t, tl, "head") ||
 			    tag_is(t, tl, "title")) {
@@ -674,7 +700,7 @@ char *html_to_text_links(const char *h, long n, long *outlen, MLINK **lk, short 
 			}
 			continue;
 		}
-		if (skip || hid) {
+		if (skip) {
 			i++;
 			continue;
 		}
