@@ -1868,6 +1868,11 @@ void fold_close(FOLDER *f)
 	}
 	free(f->h);
 	free(f->idx);
+#ifdef FREED_POISON
+	/* quit_test.py's build: a folder read after it was freed reads this,
+	   every time, not whatever the heap put there meanwhile */
+	memset(f, 0xFF, sizeof(*f));
+#endif
 	free(f);
 }
 

@@ -2265,6 +2265,10 @@ int app_main(void)
 	conn_log_flush();
 	if (cur_folder)
 		fold_close(cur_folder);
+	/* freed: nothing after this may read it (viewer_close's menu_update
+	   asks the list for its message, and the list counted the folder
+	   again: two bombs at quit once the settings' text had the block) */
+	cur_folder = 0;
 	if (!opt.keepcache)
 		cache_clear_all(quit_clearing, 0);
 	status("Saving the folders and settings...");
