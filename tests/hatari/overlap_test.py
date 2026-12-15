@@ -6,7 +6,7 @@ XaAES through common's tests/xaaes/run.py (EUpdate's overlap_test, 13 Dec
 2026: under a multitasking AES what a program draws outside a WM_REDRAW
 goes through its rectangle list, or it lands on a window lying over it).
 
-WINBOX.PRG (winbox.c, EUpdate's with a TOP mode) opens a window of one
+WINBOX.PRG (common's tests/xaaes/winbox.c, with its TOP mode) opens a window of one
 colour, pen 3's green, which EMail never uses at 16 colours. EMail starts
 offline with an IMAP account, the Outbox chosen and Ctrl+F: Find's row.
 
@@ -64,24 +64,9 @@ def check(cond, what):
 
 
 def winbox_prg(out):
-    """WINBOX.PRG from winbox.c, on the objects of common's xaaes rig (make)"""
-    b = os.path.join(XA, "build")
-    subprocess.run(["make", "-s", "-C", XA], check=True)
-    cc = "m68k-linux-gnu-gcc"
-    inc = subprocess.run([cc, "-print-file-name=include"], capture_output=True, text=True).stdout.strip()
-    a = os.path.join(TOP, "common", "atari")
-    obj, elf = os.path.join(work, "winbox.o"), os.path.join(work, "winbox.elf")
-    subprocess.run([cc, "-m68000", "-Os", "-fomit-frame-pointer", "-ffreestanding", "-fno-builtin", "-fno-pic",
-                    "-fno-pie", "-fno-tree-loop-distribute-patterns", "-fno-asynchronous-unwind-tables", "-Wall",
-                    "-Werror", "-nostdinc", "-isystem", inc, "-I" + os.path.join(a, "include"), "-I" + a,
-                    "-c", "-o", obj, os.path.join(HERE, "winbox.c")], check=True)
-    subprocess.run([cc, "-m68000", "-nostdlib", "-static", "-no-pie", "-Wl,--emit-relocs",
-                    "-Wl,-T," + os.path.join(a, "link.ld"), "-Wl,--build-id=none", "-Wl,-z,noexecstack",
-                    "-Wl,--no-warn-rwx-segments", "-o", elf, os.path.join(b, "crt0.o"), obj,
-                    os.path.join(b, "gem.o"), os.path.join(b, "tos.o"), os.path.join(b, "libc.o"),
-                    os.path.join(b, "nf.o"), "-lgcc"], check=True)
-    subprocess.run([sys.executable, os.path.join(TOP, "common", "tools", "elf2tos.py"), elf, out],
-                   check=True, capture_output=True)
+    """WINBOX.PRG, common's (tests/xaaes/winbox.c), from that folder's make"""
+    subprocess.run(["make", "-s", "-C", XA, "build/WINBOX.PRG"], check=True)
+    shutil.copy(os.path.join(XA, "build", "WINBOX.PRG"), out)
 
 
 def green_box(im):
