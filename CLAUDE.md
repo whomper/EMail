@@ -211,6 +211,15 @@ These come from AERA-Atari's repo template and are the same in every app's CLAUD
 
 EMail is in maintenance mode while EWeb, EPDF and EPlay go to 1.0 (AERA-Atari, ATARI-APP-GUIDELINES.md,
 section 8; AERA-Atari 8ddb463). Until the owner ends it:
+- Done in 2.45 (15 Dec 2026, decided 15 Dec 2026: every app's planned work released, maintenance lifted for
+  it): what EMail draws outside a WM_REDRAW
+  through its rectangle list (Find's and the editor's buttons, `win_invert`; the divider's line), Find's row drawn
+  once after a folder's click (`overlap_test.py`, WINBOX.PRG from common); common at 50250d5d (form_dial START with
+  its FINISH, `dialogs_test.py`; TLS.OVL 1.32; cpu_is_080), the KEEP pads refitted to 2.44's places. Tested with the
+  owner's short set (decided 14 Dec 2026): make, make test, the overlap rig, `dialogs_test.py` on the reference
+  configuration and ST:mono, the speed pairs. Cleared as timing by the hub: the reference configuration's Hebrew
+  letter and Find left, ST:mono's start, page down, line down and corpus pictures (+10 to +15 ms in the pairs,
+  gemprof the same work to 0.1 ms). Maintenance is back.
 - Done in 2.44 (13 Dec 2026, maintenance lifted for it): the picture viewer. A click on a JPEG, PNG or GIF
   attachment opens it in a window of its own (EMAILPIC.OVL: common's pic.c, loaded per picture;
   ui/viewer.c, ui/picview.c), View... in the row's menu, Save as from the viewer (^S);
