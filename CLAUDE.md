@@ -211,6 +211,13 @@ These come from AERA-Atari's repo template and are the same in every app's CLAUD
 
 EMail is in maintenance mode while EWeb, EPDF and EPlay go to 1.0 (AERA-Atari, ATARI-APP-GUIDELINES.md,
 section 8; AERA-Atari 8ddb463). Until the owner ends it:
+- Done in 2.46 (15 Dec 2026, a crash-fault release with that fix alone): two bombs as EMail quit with a folder
+  open (2.44 and 2.45): the quit closed (freed) the chosen folder but kept `cur_folder`, and viewer_close's
+  menu_update had the list count it again; cleared with the close. `quit_test.py` on `build/poison/email.prg`
+  (FREED_POISON: a freed folder filled with $FF, never released). main's KEEP pad 138 to 132. Cleared as timing
+  by the hub: ST:mono's line down, sizer and photos rows (byte-identical instructions outside app_main's tail,
+  no cache), Falcon-4:16's page down the letter (35/45 in the base). Left out: common's pic.c alpha patch
+  (049b9b77), for the next sync. Maintenance is back.
 - Done in 2.45 (15 Dec 2026, decided 15 Dec 2026: every app's planned work released, maintenance lifted for
   it): what EMail draws outside a WM_REDRAW
   through its rectangle list (Find's and the editor's buttons, `win_invert`; the divider's line), Find's row drawn
