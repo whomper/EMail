@@ -5,12 +5,15 @@
  * Atari, against run.py's sender on this computer through FAKESTNG:
  *
  *   UDPRECV HOST PORT       (or those words in UDPRECV.INF beside it)
+ *   UDPRECV TCP HOST PORT   the TCP case (aranym/run.py --inet's check)
  *
  * It opens the endpoint to HOST:PORT, says its own port ("port N") and
  * sends "HELLO"; the sender answers with "COUNT n size", then n datagrams
  * of size bytes, each its number (u32) first, then "END". It reads them
  * as a player would, a turn at a time, and says what came: "got G of N,
- * K out of order, L lost, R wrong lengths". Its lines go to NatFeats.
+ * K out of order, L lost, R wrong lengths". The TCP case connects, reads
+ * what comes until the far end closes (byte i is i & 255) and says "tcp got
+ * N bytes, W wrong". Its lines go to NatFeats.
  */
 #include <string.h>
 #include <stdio.h>
@@ -21,6 +24,7 @@
 
 long nf_on = 1;		/* (a test for the rigs alone: NatFeats on) */
 void (*pf_idle)(void);
+long net_sendbuf = 4096, net_sendbuf_got;	/* (conn.c's, which net_open reads: the TCP case) */
 int conn_stop;
 void conn_log(const char *who, const char *dir, const char *text, long n) { (void)who; (void)dir; (void)text; (void)n; }
 
@@ -53,7 +57,7 @@ int main(void)
 	unsigned port;
 	char *e;
 	char err[80], l[160];
-	int u;
+	int u, tcp = 0;
 	unsigned long n = 0, size = 0, got = 0, order = 0, wrong = 0, last = 0, i, t0, ended = 0;
 	long r;
 	if (!*cl) {	/* (started by the rig with no words: UDPRECV.INF's) */
@@ -69,6 +73,12 @@ int main(void)
 		size_t k = 0;
 		while (*cl == ' ')
 			cl++;
+		if (!strncmp(cl, "TCP ", 4)) {
+			tcp = 1;
+			cl += 4;
+			while (*cl == ' ')
+				cl++;
+		}
 		while (*cl && *cl != ' ' && k < sizeof(host) - 1)
 			host[k++] = *cl++;
 		host[k] = 0;
@@ -81,6 +91,35 @@ int main(void)
 	if (!net_init()) {
 		say("no network");
 		return 1;
+	}
+	if (tcp) {
+		unsigned long all = 0, bad = 0;
+		int c = net_open(host, (unsigned short)port, err, sizeof(err));
+		if (c < 0) {
+			snprintf(l, sizeof(l), "no TCP: %s", err);
+			say(l);
+			return 1;
+		}
+		t0 = tos_hz200();
+		for (;;) {
+			long k;
+			r = net_read(c, buf, sizeof(buf));
+			if (r < 0)
+				break;		/* (the far end closed: all came) */
+			if (r == 0) {
+				if (tos_hz200() - t0 > 2000)
+					break;
+				continue;
+			}
+			for (k = 0; k < r; k++)
+				bad += buf[k] != (unsigned char)((all + (unsigned long)k) & 255);
+			all += (unsigned long)r;
+			t0 = tos_hz200();
+		}
+		net_close(c);
+		snprintf(l, sizeof(l), "tcp got %lu bytes, %lu wrong", all, bad);
+		say(l);
+		return 0;
 	}
 	u = net_udp_open(host, (unsigned short)port, err, sizeof(err));
 	if (u < 0) {

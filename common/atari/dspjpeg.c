@@ -406,4 +406,4 @@ const PIC_DSP dspjpeg_port = { begin, end, put, put16, putpx, get16, get24, put2
 #else
 const PIC_DSP dspjpeg_port = { begin, end, put, put16, putpx, get16, get24, 0 };	/* no PNG: no put24 */
 #endif
-const PIC_DSP dspjpeg_port_jpeg = { begin_jpeg, end, put, put16, putpx, get16, get24 };
+const PIC_DSP dspjpeg_port_jpeg = { begin_jpeg, end, put, put16, putpx, get16, get24, 0 };	/* JPEG only: no put24 */
