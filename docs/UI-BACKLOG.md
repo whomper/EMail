@@ -54,3 +54,8 @@ Done (17 Nov 2026): EMAIL.INF written only when a setting changed (decided 12 No
 a4b8a1a). `store_save_settings` writes the whole file at every quit (twice); it keeps the text last read or written
 and skips an identical one. Test: quit twice with nothing changed, the file untouched; change one thing, written
 once. EMAILCHK.ACC already writes only on change.
+
+For the next release (decided 16 Dec 2026, not started): the quoted lines in the editor (a reply's `>` lines,
+`ui/editor.c`, drawn with `TX_LIGHT`, the VDI's dotted light text) drawn in the family's grey pen instead, the one
+ClaudeST uses for such text. Ask the hub which pen that is (and whether common has it for every screen, the ST's
+mono one included) before the work starts.
