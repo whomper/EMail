@@ -52,6 +52,7 @@ C:\EMAIL\EMAIL.PRG      the program
 C:\EMAIL\TLS.OVL       the encryption for a Direct connection (TT, Falcon, FireBee)
 C:\EMAIL\TLS060.OVL    the same for a 68060 (a CT60 or CT63)
 C:\EMAIL\EMAILPIC.OVL  the picture viewer (JPEG, PNG and GIF attachments)
+C:\EMAIL\EMAILLIB.OVL  the Library in the Save dialogs (a Gateway of 1.71 or later)
 C:\EMAIL\EMAIL.INF      settings and accounts (each setting has a note above it)
 C:\EMAIL\EMAIL.KEY      the key the passwords in EMAIL.INF are encrypted with
 C:\EMAIL\ADDRESS.TXT   the addresses you wrote to (Ctrl+B without EContact)
@@ -89,7 +90,7 @@ shows that list at any time.
 ## Updating
 
 Copy the new release's files over the old ones: `EMAIL.PRG`,
-`EMAILPIC.OVL`, `EMAIL.HYP` and `EMAIL.REF`, `EMAILCHK.ACC` if you use
+`EMAILPIC.OVL`, `EMAILLIB.OVL`, `EMAIL.HYP` and `EMAIL.REF`, `EMAILCHK.ACC` if you use
 it, and for a Direct connection `TLS.OVL` (with `TLS060.OVL` on a 68060),
 `CACERT.PEM` and `ROOTS.DAT`. Coming from 1.55 or before on an ST, delete `EMAILST.PRG`:
 `EMAIL.PRG` is for every Atari now, and reads the same `EMAIL.INF` and
@@ -956,13 +957,39 @@ it?". **Use the system file selector** (Settings > Mail, off at first)
 opens the AES's own selector in its place, with the name filled in;
 it is kept as SYSFSEL= in EMAIL.INF.
 
+**Save to the Library.** The Library is the Document Repository on the
+Gateway (its Pi). When an account is set up through a Gateway (its **Server** in
+Options > Accounts is the Gateway's address) and the Gateway is 1.71 or later, the drive pop-up of **Save the
+attachment as** has **Library** as its last entry, below a line; it is
+greyed, "Library (connecting...)", until the Gateway answers. Choose it
+and the dialog shows the Library's folders instead of a disk's: go into a
+folder as on a disk, and **Save as** proposes the attachment's own long
+name (a name the Library can't have, with `\ / : * ? " < > |` in it,
+gets `_` in their place). **Save** stores the file in the folder shown. A
+name already in the Library is kept as an older version of the new
+file, without a question. The picture viewer's **Save to disk...** and
+**Save all attachments** offer the Library in the same way. Nothing else
+changes: no menu line and no key for it, and with no Gateway address
+the dialog is as it was. EMail doesn't know the Library's password (a Library
+with one shows "Library (connecting...)" and then says why it can't be
+used). The Library is opened for each dialog and let go when the save is
+done.
+
+The Library's part is `EMAILLIB.OVL`, which sits beside `EMAIL.PRG` and is
+loaded only while a Save dialog is open, where the memory after it leaves
+at least 300 KB free: on a 1 MB ST with other programs loaded there is
+usually no Library in the dialog, and saving to a disk is as before.
+
 **Save all attachments** (File > Save all attachments..., or in the
 menu of a message or of an attachment, when the message has two or
 more) asks for the folder once, in the same dialog: **Choose** takes
 the folder shown. Every attachment is written there under its own
 name; two of the same name become NAME.EXT and NAME1.EXT. When a file
 of that name is already there EMail asks **Replace**, **Skip** (Return)
-or **Stop**.
+or **Stop**. In the Library the folder is chosen the same way, each
+attachment is stored under its own long name (two of the same name in
+the message become `NAME 2.EXT`, `NAME 3.EXT`), and a name already there
+is stored as a new version of it, without asking.
 
 While an attachment is saved, a strip along the foot of the window
 says which file, how far (`45%`, `12 KB of 3.4 MB`, `2 min left`) and
@@ -1047,6 +1074,12 @@ NVDI's colours. For EmuTOS,
   can't be shown: ..."** names why (it isn't a JPEG, PNG or GIF picture,
   or can't be read); save the attachment instead. **"The picture
   couldn't be saved"**: the disk is full or locked.
+- **"EMAILLIB.OVL is missing"**, **"doesn't suit this EMail"** or **"is
+  damaged"** (said once a run): copy `EMAILLIB.OVL` from the same release
+  as `EMAIL.PRG`; until then the Save dialogs have no Library. **"The
+  Library isn't answering. Check that the Gateway is on."**: the Gateway
+  is off, or older than 1.70 (the Library) or 1.71 (any file in it);
+  update it.
 - **"Not enough memory for the languages"**: close other programs and
   open Languages... again.
 - **"TLS.OVL is missing"** (or doesn't suit): copy `TLS.OVL` from the
