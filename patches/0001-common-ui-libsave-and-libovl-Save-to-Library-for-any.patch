@@ -1,0 +1,548 @@
+From fbbfd12e0df38ab6408957df2bdcab8e000c64d3 Mon Sep 17 00:00:00 2001
+From: AERA | Erez Yaary <yaary@me.com>
+Date: Sat, 19 Dec 2026 12:27:05 +0000
+Subject: [PATCH] common/ui: libsave and libovl, Save to Library for any app's
+ Save dialogs
+
+libovl.h, libovl_head.c, libovl.ld and libovl.mk build the Library (libplace.c,
+ftp.c, repo.c, coro.S as they are) as an overlay of the app's own, tag and file
+name its own, imports by mkovl.py; libsave.h/.c load it for one Save dialog and
+its store where the memory after it keeps the app's floor, give it back, and are
+the glue (decided 19 Dec 2026): libsave_open before filepick_save/
+filepick_folder, libsave_path, libsave_store with the alert, libsave_temp,
+libsave_clean, libsave_close. From EMail's EMAILLIB.OVL.
+
+ovl_arith.c is the 68000's multiply and divide for an overlay built without
+libgcc: byte for byte EMail's pvovl/arith.c (the picture overlay's), made one
+shared file; EMAILPIC's own copy stays in EMail until it next syncs.
+
+The app keeps pf_bigbuf, pf_bigfree and pf_settime_h (ftp.c's platform calls)
+for now; the hub decides when a second app needs them.
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01H6fmtFFPdJfX259s31dhiu
+---
+ common/ui/libovl.h      |  39 ++++++++++
+ common/ui/libovl.ld     |  26 +++++++
+ common/ui/libovl.mk     |  48 +++++++++++++
+ common/ui/libovl_head.c |  21 ++++++
+ common/ui/libsave.c     | 153 ++++++++++++++++++++++++++++++++++++++++
+ common/ui/libsave.h     |  61 ++++++++++++++++
+ common/ui/ovl_arith.c   | 115 ++++++++++++++++++++++++++++++
+ 7 files changed, 463 insertions(+)
+ create mode 100644 common/ui/libovl.h
+ create mode 100644 common/ui/libovl.ld
+ create mode 100644 common/ui/libovl.mk
+ create mode 100644 common/ui/libovl_head.c
+ create mode 100644 common/ui/libsave.c
+ create mode 100644 common/ui/libsave.h
+ create mode 100644 common/ui/ovl_arith.c
+
+diff --git a/common/ui/libovl.h b/common/ui/libovl.h
+new file mode 100644
+index 0000000..6b8f582
+--- /dev/null
++++ b/common/ui/libovl.h
+@@ -0,0 +1,39 @@
++/* SPDX-License-Identifier: GPL-2.0-or-later
++ * Copyright (C) 2026 AERA | Erez Yaary */
++/*
++ * libovl.h - the Library as a place in the file dialogs, in an overlay of
++ * its own (libovl_head.c): libplace.c with ftp.c, repo.c and the
++ * coroutines' coro.S. 68000 code (a ColdFire build for the FireBee), loaded
++ * by the program only where the memory after it keeps the start's floor, for
++ * the length of a Save dialog and its store, and let go after: none of it
++ * stays resident. It calls the program's C library, files and connection
++ * (common/tools/mkovl.py's imports): an overlay from another build is refused
++ * by their tag and CRC.
++ *
++ * Common's, from EMail's EMAILLIB.OVL (decided 19 Dec 2026): the table only
++ * ever grows at the end (LIBOVL_MAJOR otherwise). The app's rule is
++ * libovl.mk, its glue libsave.c.
++ */
++#ifndef LIBOVL_H
++#define LIBOVL_H
++#include <stdint.h>
++#include "libplace.h"
++
++#define LIBOVL_MAGIC 0x4C494F56UL	/* "LIOV" */
++#define LIBOVL_MAJOR 1
++
++typedef struct {
++	uint32_t magic;			/* LIBOVL_MAGIC */
++	int16_t major;			/* LIBOVL_MAJOR */
++	int16_t size;			/* sizeof(LIB_OVL) as the overlay knows it */
++	char version[8];		/* "1.0" */
++	/* libplace.h's, as they are */
++	void (*setup)(const LIBPLACE *lp);
++	const FP_PLACE *(*place)(void);
++	int (*store)(const char *local, const char *path, char *err, int errlen);
++	void (*close)(void);
++	/* the memory the overlay wants beside its image: the session's stack and buffers, for the loader's check */
++	int32_t heap;
++} LIB_OVL;
++
++#endif
+diff --git a/common/ui/libovl.ld b/common/ui/libovl.ld
+new file mode 100644
+index 0000000..602d722
+--- /dev/null
++++ b/common/ui/libovl.ld
+@@ -0,0 +1,26 @@
++/* SPDX-License-Identifier: GPL-2.0-or-later
++ * Copyright (C) 2026 AERA | Erez Yaary */
++/* the Library overlay (libovl.h): text (+rodata) | data | bss, linked at 0
++   like a program (atari/link.ld), with libovl_head.c's LIB_OVL table first: the
++   program finds it at the start of the text. mkovl.py writes the fixups. */
++ENTRY(libovl)
++SECTIONS
++{
++  . = 0;
++  .text : {
++    KEEP(*(.libovl))
++    *(.text .text.*)
++    *(.rodata .rodata.*)
++    . = ALIGN(4);
++  }
++  .data : {
++    *(.data .data.*)
++    . = ALIGN(4);
++  }
++  .bss : {
++    *(.bss .bss.*)
++    *(COMMON)
++    . = ALIGN(4);
++  }
++  /DISCARD/ : { *(.comment) *(.note*) *(.eh_frame*) *(.gnu*) }
++}
+diff --git a/common/ui/libovl.mk b/common/ui/libovl.mk
+new file mode 100644
+index 0000000..42181c2
+--- /dev/null
++++ b/common/ui/libovl.mk
+@@ -0,0 +1,48 @@
++# libovl.mk - an app's rules for its Library overlay (libovl.h), included by its
++# Makefile (from EMail's EMAILLIB.OVL, decided 19 Dec 2026). The app sets
++#
++#   LIBOVL_NAME  the overlay's file: emaillib.ovl   LIBOVL_TAG  mkovl.py's tag: EMLB
++#   LIBOVL_PRG   the program's name: EMAIL.PRG      LIBOVL_LIST its C list's name: lib_imports
++#   LIBOVL_INC   include directories of a libc without libgcc's divides (assert.h)
++#
++# after CC, CFLAGS, HDRS and OBJDIR, and gets $(OBJDIR)/libimp.c (linked into the
++# program: the imports, in the order mkovl.py wrote them), binary/$(LIBOVL_NAME) and
++# binary/firebee/$(LIBOVL_NAME). The sources are common's: libplace.c, ftp.c, repo.c,
++# coro.S, libovl_head.c, ovl_arith.c (the 68000's multiply and divide; no libgcc: its
++# __divsi3 calls bsr.l, a 68020 instruction) and libovl.ld.
++LDIR    := $(OBJDIR)/libovl
++LOBJ    := head libplace ftp repo arith coro_s
++LPLDFLAGS := -nostdlib -static -no-pie -Wl,--emit-relocs -Wl,-T,common/ui/libovl.ld -Wl,--gc-sections \
++	   -Wl,--unresolved-symbols=ignore-all -Wl,--build-id=none -Wl,-z,noexecstack -Wl,--no-warn-rwx-segments
++$(LDIR) $(LDIR)-cf:
++	mkdir -p $@
++$(LDIR)/head.o: common/ui/libovl_head.c common/ui/libovl.h $(HDRS) | $(LDIR)
++	$(CC) $(CFLAGS) $(LIBOVL_INC) -c -o $@ $<
++$(LDIR)/arith.o: common/ui/ovl_arith.c | $(LDIR)
++	$(CC) $(CFLAGS) -c -o $@ $<
++$(LDIR)/coro_s.o: common/atari/coro.S | $(LDIR)
++	$(CC) -m68000 -c -o $@ $<
++$(LDIR)/libplace.o: common/ui/libplace.c $(HDRS) | $(LDIR)
++	$(CC) $(CFLAGS) $(LIBOVL_INC) -c -o $@ $<
++$(LDIR)/%.o: common/src/%.c $(HDRS) | $(LDIR)
++	$(CC) $(CFLAGS) $(LIBOVL_INC) -c -o $@ $<
++$(LDIR)/libovl.elf: $(addprefix $(LDIR)/,$(addsuffix .o,$(LOBJ))) common/ui/libovl.ld
++	$(CC) -m68000 $(LPLDFLAGS) -o $@ $(addprefix $(LDIR)/,$(addsuffix .o,$(LOBJ)))
++# the FireBee's: -mcpu=5475 (the ColdFire has its own multiply and divide)
++LCCF    := $(subst -m68000,-mcpu=5475,$(CFLAGS)) $(LIBOVL_INC)
++LCOBJ   := head libplace ftp repo coro_s
++$(LDIR)-cf/head.o: common/ui/libovl_head.c common/ui/libovl.h $(HDRS) | $(LDIR)-cf
++	$(CC) $(LCCF) -c -o $@ $<
++$(LDIR)-cf/libplace.o: common/ui/libplace.c $(HDRS) | $(LDIR)-cf
++	$(CC) $(LCCF) -c -o $@ $<
++$(LDIR)-cf/coro_s.o: common/atari/coro.S | $(LDIR)-cf
++	$(CC) -mcpu=5475 -c -o $@ $<
++$(LDIR)-cf/%.o: common/src/%.c $(HDRS) | $(LDIR)-cf
++	$(CC) $(LCCF) -c -o $@ $<
++$(LDIR)-cf/libovl.elf: $(addprefix $(LDIR)-cf/,$(addsuffix .o,$(LCOBJ))) common/ui/libovl.ld
++	$(CC) -mcpu=5475 $(LPLDFLAGS) -o $@ $(addprefix $(LDIR)-cf/,$(addsuffix .o,$(LCOBJ)))
++$(OBJDIR)/libimp.c binary/$(LIBOVL_NAME) binary/firebee/$(LIBOVL_NAME): $(LDIR)/libovl.elf $(LDIR)-cf/libovl.elf common/tools/mkovl.py | binary binary/firebee
++	python3 common/tools/mkovl.py --tag $(LIBOVL_TAG) --list $(LIBOVL_LIST) --program $(LIBOVL_PRG) \
++		$(LDIR)/libovl.elf binary/$(LIBOVL_NAME) $(LDIR)-cf/libovl.elf binary/firebee/$(LIBOVL_NAME) $(OBJDIR)/libimp.c
++$(OBJDIR)/libimp.o: $(OBJDIR)/libimp.c | $(OBJDIR)
++	$(CC) $(CFLAGS) -c -o $@ $<
+diff --git a/common/ui/libovl_head.c b/common/ui/libovl_head.c
+new file mode 100644
+index 0000000..3fc9d86
+--- /dev/null
++++ b/common/ui/libovl_head.c
+@@ -0,0 +1,21 @@
++/* SPDX-License-Identifier: GPL-2.0-or-later
++ * Copyright (C) 2026 AERA | Erez Yaary */
++/*
++ * libovl_head.c - the Library overlay's side of libovl.h: the LIB_OVL table at
++ * the start of its text (ovl.ld). The work is common's libplace.c, whose
++ * functions it gives out as they are.
++ */
++#include "libovl.h"
++
++#ifndef LIBOVL_VERSION
++#define LIBOVL_VERSION "1.0"
++#endif
++
++/* libplace.c's coroutine stack (12 KB) and ftp.c's buffer, malloc'd while a session is open */
++#define LIBOVL_HEAP (24 * 1024L)
++
++__attribute__((section(".libovl"), used))
++const LIB_OVL libovl = {
++	LIBOVL_MAGIC, LIBOVL_MAJOR, sizeof(LIB_OVL), LIBOVL_VERSION,
++	libplace_setup, libplace, libplace_store, libplace_close, LIBOVL_HEAP
++};
+diff --git a/common/ui/libsave.c b/common/ui/libsave.c
+new file mode 100644
+index 0000000..2b0ed4e
+--- /dev/null
++++ b/common/ui/libsave.c
+@@ -0,0 +1,153 @@
++/* SPDX-License-Identifier: GPL-2.0-or-later
++ * Copyright (C) 2026 AERA | Erez Yaary */
++/*
++ * libsave.c - "Save to Library" (libsave.h): the Library overlay loaded for a
++ * Save dialog and given back. From EMail's ui/library.c (decided 19 Dec 2026).
++ */
++#include <string.h>
++#include <stdio.h>
++#include <stdlib.h>
++#include "util.h"
++#include "plat.h"
++#include "tos.h"
++#include "ovl.h"
++#include "alert.h"
++#include "libovl.h"
++#include "libsave.h"
++
++#define LIB_PREFIX "LIB:"
++#define LIB_SLACK (16 * 1024L)	/* the overlay's BSS beyond the file */
++#define LIB_HEAP (24 * 1024L)	/* its session's stack and buffers (LIB_OVL.heap) */
++
++static void *image;		/* the overlay while it is loaded */
++#define LIB ((const LIB_OVL *)image)
++
++/* the overlay loaded: 1; 0 where it can't be (said once a run for a missing or damaged file) */
++static int lib_get(const LIBSAVE *ls)
++{
++	OVL_IMPORTS im;
++	char err[80];
++	static char said;
++	long taken, size;
++	int later;
++	const LIB_OVL *ov;
++	if (image)
++		return 1;
++	if (!pf_exists(ls->ovl_path)) {
++		nf_debug("LIBRARY ovl missing\n");
++		if (!said++)
++			alert(1, "[1][%s is missing: copy it from the program's release, beside it.][ OK ]", ls->ovl_name);
++		return 0;
++	}
++	size = pf_size(ls->ovl_path);
++	if ((long)Malloc(-1L) - size - LIB_SLACK - LIB_HEAP < ls->floor_kb * 1024L) {
++		nf_debug("LIBRARY ovl memory\n");
++		return 0;
++	}
++	ovl_imports_start(&im, ls->tag, ls->imports, *ls->imports_n, *ls->imports_crc);
++	image = ovl_load_tail_pf(ls->ovl_path, &taken, err, sizeof(err), ovl_imports, &im, &later);
++	ov = image;
++	if (ov && (ov->magic != LIBOVL_MAGIC || ov->major != LIBOVL_MAJOR || ov->size < (int16_t)sizeof(LIB_OVL))) {
++		ovl_free(image);
++		image = NULL;
++		im.result = OVL_IMP_OTHER;
++	}
++	if (!image) {
++		nf_debug(later ? "LIBRARY ovl memory\n" : im.result == OVL_IMP_OTHER ? "LIBRARY ovl other\n" : "LIBRARY ovl damaged\n");
++		if (!later && !said++) {
++			if (im.result == OVL_IMP_OTHER)
++				alert(1, "[1][%s doesn't suit this program: take the one from its release.][ OK ]", ls->ovl_name);
++			else
++				alert(1, "[1][%s is damaged: copy it again from the program's release.][ OK ]", ls->ovl_name);
++		}
++		return 0;
++	}
++	ovl_flush();		/* its code was written as data */
++	return 1;
++}
++
++int libsave_path(const char *path)
++{
++	return !strncmp(path, LIB_PREFIX, 4);
++}
++
++int libsave_store(const char *local, const char *path)
++{
++	char err[200], t[130];
++	int r;
++	if (!image)
++		return 0;
++	r = LIB->store(local, path, err, sizeof(err));
++	if (r == 0) {
++		short n = 0, col = 0;
++		const char *s;
++		for (s = err; *s && n < (short)sizeof(t) - 2; s++) {
++			if (*s == '|')
++				col = -1;
++			if (col >= 30 && *s == ' ') {
++				t[n++] = '|';
++				col = 0;
++				continue;
++			}
++			t[n++] = *s == '[' || *s == ']' ? ' ' : *s;
++			col++;
++		}
++		t[n] = 0;
++		alert(1, "[1][%s][ OK ]", t);
++	}
++	return r;
++}
++
++void libsave_clean(const char *name, char *out, int n)
++{
++	char *p;
++	str_copy(out, name && name[0] ? name : "attachment", n);
++	for (p = out; *p; p++)
++		if (strchr("\\/:*?\"<>|", *p) || (unsigned char)*p < 32)
++			*p = '_';
++}
++
++/* new functions last in the file (the apps link with --gc-sections) */
++int libsave_open(const LIBSAVE *ls)
++{
++	static LIBPLACE lp;
++	filepick_place = 0;
++	if (!ls->host || !ls->host[0] || !lib_get(ls))
++		return 0;
++	memset(&lp, 0, sizeof(lp));
++	lp.host = ls->host;
++	lp.port = 0;			/* 2121 */
++	lp.pass = "";			/* a Library with a password: its own words */
++	lp.cache = ls->cache;
++	lp.all_files = ls->all_files;
++	lp.propose = ls->propose;
++	lp.shown = ls->shown;
++	lp.log = ls->log;
++	LIB->setup(&lp);
++	filepick_place = LIB->place();
++	return filepick_place != 0;
++}
++
++const char *libsave_temp(const LIBSAVE *ls)
++{
++	static char tmp[220];
++	char dir[210];
++	str_copy(dir, ls->cache, sizeof(dir));
++	if (dir[0] && dir[strlen(dir) - 1] == '\\')
++		dir[strlen(dir) - 1] = 0;
++	if (dir[0])
++		pf_mkdir(dir);
++	snprintf(tmp, sizeof(tmp), "%sSAVE.TMP", ls->cache);
++	return tmp;
++}
++
++void libsave_close(void)
++{
++	filepick_place = 0;
++	if (image) {
++		LIB->close();
++		ovl_free(image);
++		image = NULL;
++		nf_debug("LIBRARY ovl freed\n");
++	}
++}
+diff --git a/common/ui/libsave.h b/common/ui/libsave.h
+new file mode 100644
+index 0000000..d50f9d5
+--- /dev/null
++++ b/common/ui/libsave.h
+@@ -0,0 +1,61 @@
++/* SPDX-License-Identifier: GPL-2.0-or-later
++ * Copyright (C) 2026 AERA | Erez Yaary */
++/*
++ * libsave.h - "Save to Library" for an app's Save dialogs (decided 19 Dec
++ * 2026; from EMail's ui/library.c): the Library as a place in filepick_save and
++ * filepick_folder, its code in the app's Library overlay (libovl.h) loaded for
++ * the length of one dialog and its store, where the memory after it keeps the
++ * app's floor, and given back. Where it can't be loaded the place is hidden and
++ * the dialog is as it was.
++ *
++ *	static const LIBSAVE ls = { host, "C:\\APP\\LIB\\", overlay_path, "APPLIB.OVL", "ALIB",
++ *				    app_imports, &app_imports_n, &app_imports_crc, 300, 1, 0, 0, 0 };
++ *	libsave_open(&ls);		(before filepick_save / filepick_folder)
++ *	if (!filepick_save(...)) { libsave_close(); return; }
++ *	if (libsave_path(full)) {	("LIB:\\Docs\\a.zip": stored from a file of the app's own)
++ *		... write the file to libsave_temp(&ls) ...
++ *		libsave_store(tmp, full);
++ *	}
++ *	libsave_close();
++ *
++ * The app builds the overlay with libovl.mk (mkovl.py's imports in a C file of
++ * its own, linked into the program) and carries the pf_bigbuf, pf_bigfree and
++ * pf_settime_h that ftp.c asks of its platform (an app that only stores
++ * answers 0, 0 and -1), for as long as common's ftp.c does not. libsave_open's
++ * host and the strings in ls must stay valid until libsave_close.
++ */
++#ifndef AERA_LIBSAVE_H
++#define AERA_LIBSAVE_H
++
++#include "libplace.h"
++
++typedef struct {
++	const char *host;	/* the Gateway's address; "" or 0: no place */
++	const char *cache;	/* the folder for the session's copies, with its '\' (made if it isn't there) */
++	const char *ovl_path;	/* the overlay's file, with its folder */
++	const char *ovl_name;	/* its name for the alerts: "EMAILLIB.OVL" */
++	const char *tag;	/* mkovl.py's --tag */
++	const void *const *imports;	/* mkovl.py's list, its count and its CRC (the app's generated C file) */
++	const unsigned long *imports_n, *imports_crc;
++	long floor_kb;		/* the memory left free after the load, at least */
++	int all_files;		/* libplace.h's */
++	const char *(*propose)(void);	/* libplace.h's: the name proposed, 0 the one given */
++	void (*shown)(const char *utf8, char *out, int n);	/* 0: converted to the Atari set */
++	void (*log)(const char *what, const char *a, const char *b);	/* 0: none */
++} LIBSAVE;
++
++/* the place for the next dialog (filepick_place set): 1, or 0 where it is hidden (no host, no memory, no
++   overlay: a missing or damaged one is said in an alert, once a run) */
++int libsave_open(const LIBSAVE *ls);
++/* 1 when the path the dialog gave back is the Library's */
++int libsave_path(const char *path);
++/* a file stored at that path: 1 stored, 0 not (the alert has said why), -1 stopped */
++int libsave_store(const char *local, const char *path);
++/* the file a part is written to on the way to the Library: cache's SAVE.TMP */
++const char *libsave_temp(const LIBSAVE *ls);
++/* the name proposed for a file's own: the characters a Library name can't have turned into '_' */
++void libsave_clean(const char *name, char *out, int n);
++/* the session closed and the overlay given back; filepick_place cleared */
++void libsave_close(void);
++
++#endif
+diff --git a/common/ui/ovl_arith.c b/common/ui/ovl_arith.c
+new file mode 100644
+index 0000000..bc136fb
+--- /dev/null
++++ b/common/ui/ovl_arith.c
+@@ -0,0 +1,115 @@
++/* SPDX-License-Identifier: GPL-2.0-or-later
++ * Copyright (C) 2026 AERA | Erez Yaary */
++/*
++ * arith.c - the 68000's multiply and divide for the picture overlay's
++ * 68000 build, in place of libgcc's: the 68000 multilib's __divsi3 calls
++ * with bsr.l, a 68020 instruction (EPDF found it). The division is
++ * common/atari/tos.c's (two divu.w for a divisor of 16 bits); the multiply
++ * three mulu.w.
++ */
++unsigned long __udivsi3(unsigned long a, unsigned long b);
++unsigned long __umodsi3(unsigned long a, unsigned long b);
++long __divsi3(long a, long b);
++long __modsi3(long a, long b);
++
++/* a * b, the low 32 bits: one mulu.w when both fit in 16 bits (most of
++   them: the DSP JPEG's feed spent 1.6 s of a 1280 x 960 picture here),
++   else three. In assembler: gcc made (unsigned long)short * short in C
++   into a call to __mulsi3 itself, which recursed until the stack ran out */
++#ifndef __mcoldfire__
++__asm__(
++	"	.text\n"
++	"	.globl	__mulsi3\n"
++	"__mulsi3:\n"
++	"	move.l	4(%sp),%d0\n"
++	"	move.l	8(%sp),%d1\n"
++	"	move.l	%d0,%a0\n"		/* (a0, a1: the caller's to lose) */
++	"	move.l	%d1,%a1\n"
++	"	swap	%d0\n"
++	"	swap	%d1\n"
++	"	or.w	%d0,%d1\n"
++	"	bne.s	1f\n"
++	"	move.l	%a0,%d0\n"		/* both below 65536 */
++	"	move.l	%a1,%d1\n"
++	"	mulu.w	%d1,%d0\n"
++	"	rts\n"
++	"1:	move.l	%a0,%d0\n"
++	"	move.l	%a1,%d1\n"
++	"	move.l	%d2,-(%sp)\n"
++	"	move.l	%d0,%d2\n"
++	"	swap	%d2\n"			/* ah */
++	"	mulu.w	%d1,%d2\n"		/* ah * bl */
++	"	swap	%d1\n"			/* bh */
++	"	mulu.w	%d0,%d1\n"		/* bh * al */
++	"	add.w	%d1,%d2\n"		/* the middle's low word is all that counts */
++	"	swap	%d2\n"
++	"	clr.w	%d2\n"
++	"	move.l	%a1,%d1\n"
++	"	mulu.w	%d1,%d0\n"		/* al * bl */
++	"	add.l	%d2,%d0\n"
++	"	move.l	(%sp)+,%d2\n"
++	"	rts\n");
++#endif
++
++static unsigned long udivmod(unsigned long n, unsigned long d, unsigned long *rem)
++{
++	unsigned long q = 0, bit = 1;
++	if (d && d < 0x10000UL) {
++		unsigned long t = n >> 16, q1, q0;
++		__asm__("divu.w %1,%0" : "+d"(t) : "d"(d));
++		q1 = t & 0xffff;
++		t = (t & 0xffff0000UL) | (n & 0xffff);
++		__asm__("divu.w %1,%0" : "+d"(t) : "d"(d));
++		q0 = t & 0xffff;
++		*rem = t >> 16;
++		return (q1 << 16) | q0;
++	}
++	if (d == 0) {
++		*rem = n;
++		return 0xffffffffUL;
++	}
++	while (d < n && !(d & 0x80000000UL)) {
++		d <<= 1;
++		bit <<= 1;
++	}
++	while (bit) {
++		if (n >= d) {
++			n -= d;
++			q |= bit;
++		}
++		d >>= 1;
++		bit >>= 1;
++	}
++	*rem = n;
++	return q;
++}
++
++unsigned long __udivsi3(unsigned long a, unsigned long b)
++{
++	unsigned long r;
++	return udivmod(a, b, &r);
++}
++
++unsigned long __umodsi3(unsigned long a, unsigned long b)
++{
++	unsigned long r;
++	udivmod(a, b, &r);
++	return r;
++}
++
++long __divsi3(long a, long b)
++{
++	unsigned long r;
++	int neg = (a < 0) ^ (b < 0);
++	unsigned long q = udivmod(a < 0 ? -(unsigned long)a : (unsigned long)a,
++				  b < 0 ? -(unsigned long)b : (unsigned long)b, &r);
++	return neg ? -(long)q : (long)q;
++}
++
++long __modsi3(long a, long b)
++{
++	unsigned long r;
++	udivmod(a < 0 ? -(unsigned long)a : (unsigned long)a,
++		b < 0 ? -(unsigned long)b : (unsigned long)b, &r);
++	return a < 0 ? -(long)r : (long)r;
++}
+-- 
+2.43.0
+
