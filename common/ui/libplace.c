@@ -53,7 +53,6 @@ static void ent(const REPO_ENT *e, void *u)
 {
 	DT t;
 	unsigned short date = 0, time = 0;
-	char nm[FP_NAMEW + 1];
 	(void)u;
 	if (!e->dir && e->id <= 0 && !cfg.all_files)	/* (listed but not in the index: not a document this app can open) */
 		return;
@@ -62,11 +61,8 @@ static void ent(const REPO_ENT *e, void *u)
 		date = (unsigned short)((t.year - 1980) << 9 | t.mon << 5 | t.day);
 		time = (unsigned short)(t.hour << 11 | t.min << 5);
 	}
-	if (cfg.shown) {
-		cfg.shown(e->name, nm, sizeof nm);
-		dl_add_doc(q_dl, nm, e->pages, 0, date, time, e->dir);
-	} else
-		dl_add_doc(q_dl, e->name, e->pages, 0, date, time, e->dir);
+	/* the name as the Library keeps it (UTF-8): a folder is asked for by it; shown() is for display only */
+	dl_add_doc(q_dl, e->name, e->pages, 0, date, time, e->dir);
 }
 
 static void hit(const REPO_HIT *h, void *u)
