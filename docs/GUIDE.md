@@ -470,6 +470,8 @@ your text...
   The one the cursor is in shows as typed, to change it: click a name to
   change that one.
 - Tab jumps to the next header line and, from the last one, into the text.
+- In a reply the quoted lines (those that begin with `>`) are drawn in slate grey on a colour
+  screen, and in dotted text in black and white and with four colours.
 - **Ctrl+B (Address book)** opens EContact's window to choose people or a
   group; they go on the To: line (or the Cc: or Bcc: line the cursor is
   on). A name begun on the line is what EContact searches for, and is
