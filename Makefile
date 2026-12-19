@@ -58,7 +58,7 @@ HBSSLOBJ = $(patsubst $(BSSL)/src/%.c,$(OBJDIR)/hbssl/%.o,$(BSSLSRC))
 
 CORE    := util charset mime links conn imap pop3 smtp store compose mail futil bidi secret ctime tz
 ATARI   := libc tos plat_tos net_tos sting gem tls_ovl crash bigbuf
-UI      := main draw text notify tooltip aboutline win folders list find reader editor dialogs popup font fontsel about dsp_ovl theme etheme help av alert mbar aboutbox iconify clip clipedit dd busy people_ask dialog field av_people people_file panebar hebkey xlate translate textsel langs click arrowed printmsg print filepick fsel dirlist bell winset library
+UI      := main draw text notify tooltip aboutline win folders list find reader editor dialogs popup font fontsel about dsp_ovl theme etheme help av alert mbar aboutbox iconify clip clipedit dd busy people_ask dialog field av_people people_file panebar hebkey xlate translate textsel langs click arrowed printmsg print filepick fsel dirlist bell winset library libsave
 
 OBJDIR  := build
 # EMAIL.PRG's objects with a pad after each file 2.20 grew or shrank
@@ -229,49 +229,17 @@ $(OBJDIR)/pvimp.c binary/emailpic.ovl binary/firebee/emailpic.ovl: $(PDIR)/pvovl
 $(OBJDIR)/pvimp.o: $(OBJDIR)/pvimp.c | $(OBJDIR)
 	$(CC) $(CFLAGS) -c -o $@ $<
 
-# EMAILLIB.OVL, the Library as a place in the Save dialogs (ui/libovl.h,
-# libovl/head.c; decided 19 Dec 2026): common's libplace.c with ftp.c, repo.c
-# and coro.S as they are, linked at 0 with the program's C library, files and
-# connection left as imports (mkovl.py, tag "EMLB": $(OBJDIR)/libimp.c, linked
-# into EMAIL.PRG). Loaded for a Save dialog where the memory after it keeps the
-# start's floor, let go when the store ends. 68000 code, a ColdFire build for
-# the FireBee. No libgcc, as EMAILPIC.OVL (libovl/arith.c)
-LDIR    := $(OBJDIR)/libovl
-LOBJ    := head libplace ftp repo arith coro_s
-LCF     := -Ipvovl/include
-$(LDIR) $(LDIR)-cf:
-	mkdir -p $@
-$(LDIR)/head.o: libovl/head.c ui/libovl.h $(HDRS) | $(LDIR)
-	$(CC) $(CFLAGS) $(LCF) -c -o $@ $<
-$(LDIR)/arith.o: libovl/arith.c | $(LDIR)
-	$(CC) $(CFLAGS) -c -o $@ $<
-$(LDIR)/coro_s.o: common/atari/coro.S | $(LDIR)
-	$(CC) -m68000 -c -o $@ $<
-$(LDIR)/libplace.o: common/ui/libplace.c $(HDRS) | $(LDIR)
-	$(CC) $(CFLAGS) $(LCF) -c -o $@ $<
-$(LDIR)/%.o: common/src/%.c $(HDRS) | $(LDIR)
-	$(CC) $(CFLAGS) $(LCF) -c -o $@ $<
-$(LDIR)/libovl.elf: $(addprefix $(LDIR)/,$(addsuffix .o,$(LOBJ))) libovl/ovl.ld
-	$(CC) -m68000 $(PLDFLAGS:pvovl/ovl.ld=libovl/ovl.ld) -o $@ $(addprefix $(LDIR)/,$(addsuffix .o,$(LOBJ)))
-LCCF    := $(subst -m68000,-mcpu=5475,$(CFLAGS)) $(LCF)
-LCOBJ   := head libplace ftp repo coro_s ll64
-$(LDIR)-cf/head.o: libovl/head.c ui/libovl.h $(HDRS) | $(LDIR)-cf
-	$(CC) $(LCCF) -c -o $@ $<
-$(LDIR)-cf/libplace.o: common/ui/libplace.c $(HDRS) | $(LDIR)-cf
-	$(CC) $(LCCF) -c -o $@ $<
-$(LDIR)-cf/coro_s.o: common/atari/coro.S | $(LDIR)-cf
-	$(CC) -mcpu=5475 -c -o $@ $<
-$(LDIR)-cf/%.o: common/src/%.c $(HDRS) | $(LDIR)-cf
-	$(CC) $(LCCF) -c -o $@ $<
-$(LDIR)-cf/%.o: common/atari/%.c | $(LDIR)-cf
-	$(CC) $(LCCF) -c -o $@ $<
-$(LDIR)-cf/libovl.elf: $(addprefix $(LDIR)-cf/,$(addsuffix .o,$(LCOBJ))) libovl/ovl.ld
-	$(CC) -mcpu=5475 $(PLDFLAGS:pvovl/ovl.ld=libovl/ovl.ld) -o $@ $(addprefix $(LDIR)-cf/,$(addsuffix .o,$(LCOBJ)))
-$(OBJDIR)/libimp.c binary/emaillib.ovl binary/firebee/emaillib.ovl: $(LDIR)/libovl.elf $(LDIR)-cf/libovl.elf common/tools/mkovl.py | binary binary/firebee
-	python3 common/tools/mkovl.py --tag EMLB --list lib_imports --program EMAIL.PRG \
-		$(LDIR)/libovl.elf binary/emaillib.ovl $(LDIR)-cf/libovl.elf binary/firebee/emaillib.ovl $(OBJDIR)/libimp.c
-$(OBJDIR)/libimp.o: $(OBJDIR)/libimp.c | $(OBJDIR)
-	$(CC) $(CFLAGS) -c -o $@ $<
+# EMAILLIB.OVL, the Library as a place in the Save dialogs (decided 19 Dec 2026):
+# common's libplace.c, ftp.c, repo.c and coro.S as an overlay of EMail's own, by
+# common/ui/libovl.mk (the table libovl.h, the glue libsave.c in ui/library.c's
+# calls); mkovl.py's imports ($(OBJDIR)/libimp.c, tag "EMLB") are linked into
+# EMAIL.PRG. Loaded for a Save dialog where the memory after it keeps 300 KB
+LIBOVL_NAME := emaillib.ovl
+LIBOVL_TAG  := EMLB
+LIBOVL_PRG  := EMAIL.PRG
+LIBOVL_LIST := lib_imports
+LIBOVL_INC  := -Ipvovl/include
+include common/ui/libovl.mk
 
 # EMail's icon (the AERA guidelines, 5.5): drawn in common/icons/EMAIL.txt,
 # made into icons/ (the desktop's RSC and ICN files), ui/icon.h and
