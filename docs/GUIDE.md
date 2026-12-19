@@ -966,8 +966,8 @@ and the dialog shows the Library's folders instead of a disk's: go into a
 folder as on a disk, and **Save as** proposes the attachment's own long
 name (a name the Library can't have, with `\ / : * ? " < > |` in it,
 gets `_` in their place). **Save** stores the file in the folder shown. A
-name already in the Library is kept as an older version of the new
-file, without a question. The picture viewer's **Save to disk...** and
+name already in the Library is replaced by the new file, without a
+question: the Library keeps the earlier version in its Trash. The picture viewer's **Save to disk...** and
 **Save all attachments** offer the Library in the same way. Nothing else
 changes: no menu line and no key for it, and with no Gateway address
 the dialog is as it was. EMail doesn't know the Library's password (a Library
@@ -989,7 +989,8 @@ of that name is already there EMail asks **Replace**, **Skip** (Return)
 or **Stop**. In the Library the folder is chosen the same way, each
 attachment is stored under its own long name (two of the same name in
 the message become `NAME 2.EXT`, `NAME 3.EXT`), and a name already there
-is stored as a new version of it, without asking.
+is replaced by the new file without asking (the earlier version stays
+in the Library's Trash).
 
 While an attachment is saved, a strip along the foot of the window
 says which file, how far (`45%`, `12 KB of 3.4 MB`, `2 min left`) and
