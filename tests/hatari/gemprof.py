@@ -108,7 +108,7 @@ def mirror(dest):
     return host, inf
 
 
-ELF = os.path.join(ROOT, "build", "speed", "mail.elf")
+ELF = os.environ.get("GEMPROF_ELF") or os.path.join(ROOT, "build", "speed", "mail.elf")
 p = gemprof.Profiler(work, machine, ELF, top=int(os.environ.get("TOP", "15")))
 r = p.rig
 symprg = os.path.join(p.work, "email.prg")
@@ -153,6 +153,33 @@ try:
         r.still()
         p.after_event = "folders_select"
         print(p.action("the Inbox opened (500 headers from disk)", lambda: r.click(40, 105), settle=12), flush=True)
+        os.environ["ONLY_NEW"] = os.environ["ONLY_LETTER"] = "1"
+    if os.environ.get("ONLY_LINE"):
+        # speed.py's "a line down the letter (Down)": the long letter shown, Tab to it, one line down
+        r.key("Down")
+        time.sleep(5)
+        r.key("Tab")
+        time.sleep(2)
+        r.still()
+        p.after_event = "win_scroll_to"
+        print(p.action("a line down the letter (Down)", lambda: r.key("Down")), flush=True)
+        os.environ["ONLY_NEW"] = os.environ["ONLY_LETTER"] = "1"
+    if os.environ.get("ONLY_SIZER"):
+        # speed.py's two sizer rows: the window made smaller, then larger, each to the next event call
+        sw, sh = Image.open(r.shot("pre-size")).size
+
+        def size(x0, y0, x, y):
+            g = dict(l.split("=") for l in r.xdo("getwindowgeometry", "--shell", r.win()).split())
+            r.xdo("mousemove", str(int(g["X"]) + x0), str(int(g["Y"]) + y0))
+            time.sleep(0.4)
+            r.xdo("mousedown", "1")
+            time.sleep(0.3)
+            r.xdo("mousemove", str(int(g["X"]) + x), str(int(g["Y"]) + y))
+            time.sleep(0.6)
+            r.xdo("mouseup", "1")
+        p.after_event = "win_scroll_to"
+        print(p.action("the window made smaller (sizer)", lambda: size(sw - 8, sh - 8, sw - 120, sh - 80)), flush=True)
+        print(p.action("the window made larger (sizer): drawn whole", lambda: size(sw - 124, sh - 84, sw - 4, sh - 4)), flush=True)
         os.environ["ONLY_NEW"] = os.environ["ONLY_LETTER"] = "1"
     if not os.environ.get("ONLY_NEW"):
         p.after_event = "reader_show_begin"

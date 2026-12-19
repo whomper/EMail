@@ -211,6 +211,18 @@ These come from AERA-Atari's repo template and are the same in every app's CLAUD
 
 EMail is in maintenance mode while EWeb, EPDF and EPlay go to 1.0 (AERA-Atari, ATARI-APP-GUIDELINES.md,
 section 8; AERA-Atari 8ddb463). Until the owner ends it:
+- Done in 2.47 (19 Dec 2026, decided 19 Dec 2026, maintenance lifted for it): Save to Library. Save attachment and
+  Save all attachments offer the Library (the Document Repository, the Gateway's `--library`, Gateway 1.70 or newer)
+  as a place in the family's file dialog: EMAILLIB.OVL (common's libsave.c and libovl.mk at 1064b7d17, loaded only where
+  300 KB stay free, given back after each dialog; where it is missing or damaged the place is hidden and one alert
+  says so), in both zips. A name already in the Library is stored as a new version (the earlier one stays in its
+  Trash). With it, the reply editor's quoted `>` lines in the family's grey pen on colour screens (decided 16 Dec
+  2026; dotted text stays on mono and 4 colours). The `gateway/` copy is AERA-Gateway 2.6's. `library_test.py`,
+  `quote_test.py`, `libhide_test.py`. Cleared as timing by the hub (19 Dec 2026): Falcon-4:256 sizer smaller, ST:mono
+  a line down and sizer larger read +10 to +15 ms in the pairs; gemprof the same work (line down 33.4 and 33.4 ms,
+  ST:mono sizer larger 83.5 and 85.0, Falcon-4:256 sizer smaller 452.9 and 452.9). Left out: a Library password, grey
+  for mono and 4-colour screens, a mono run of the Library save rig, the session kept between dialogs, the three
+  ftp.c stubs in the app. Maintenance is back.
 - Done in 2.46 (15 Dec 2026, a crash-fault release with that fix alone): two bombs as EMail quit with a folder
   open (2.44 and 2.45): the quit closed (freed) the chosen folder but kept `cur_folder`, and viewer_close's
   menu_update had the list count it again; cleared with the close. `quit_test.py` on `build/poison/email.prg`
