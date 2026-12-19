@@ -11,6 +11,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include "ui.h"
+#include "theme.h"
 #include "../src/mail.h"
 #include "../src/compose.h"
 #include "../src/mime.h"
@@ -637,8 +638,14 @@ static void draw(WIN *w, GRECT *clip)
 			short c1 = clip->x > x0 && plain_line(l) ? (clip->x - x0) / cw : 0;
 			if (c1 > l->n - hoff)
 				c1 = l->n - hoff;
+			int quoted = l->n && l->s[0] == '>';
+			/* the quoted lines of a reply in the family's grey pen (theme.h's P_DIM, decided 16 Dec
+			   2026); dotted text where the screen has no colours */
+			if (quoted && colour)
+				text_pen = pen[P_DIM];
 			text_at(x0 + c1 * cw, y, l->s + hoff + c1, l->n - hoff - c1, cols - c1,
-				TX_RIGHT | ((l->n && l->s[0] == '>') ? TX_LIGHT : 0));
+				TX_RIGHT | (quoted && !colour ? TX_LIGHT : 0));
+			text_pen = 1;
 		}
 		if (i == cy && w->h > 0 && win_is_top(w)) {
 			short c = cursor_col(i, cx, cols, &hoff), pxy[4];
