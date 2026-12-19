@@ -58,7 +58,7 @@ HBSSLOBJ = $(patsubst $(BSSL)/src/%.c,$(OBJDIR)/hbssl/%.o,$(BSSLSRC))
 
 CORE    := util charset mime links conn imap pop3 smtp store compose mail futil bidi secret ctime tz
 ATARI   := libc tos plat_tos net_tos sting gem tls_ovl crash bigbuf
-UI      := main draw text notify tooltip aboutline win folders list find reader editor dialogs popup font fontsel about dsp_ovl theme etheme help av alert mbar aboutbox iconify clip clipedit dd busy people_ask dialog field av_people people_file panebar hebkey xlate translate textsel langs click arrowed printmsg print filepick fsel dirlist bell winset library libplace
+UI      := main draw text notify tooltip aboutline win folders list find reader editor dialogs popup font fontsel about dsp_ovl theme etheme help av alert mbar aboutbox iconify clip clipedit dd busy people_ask dialog field av_people people_file panebar hebkey xlate translate textsel langs click arrowed printmsg print filepick fsel dirlist bell winset library
 
 OBJDIR  := build
 # EMAIL.PRG's objects with a pad after each file 2.20 grew or shrank
@@ -69,8 +69,8 @@ PCORE   := $(patsubst conn,conn pad_conn,$(patsubst store,store pad_store,$(CORE
 PATARI  := $(patsubst plat_tos,plat_tos pad_plat,$(patsubst tls_ovl,tls_ovl pad_tlsovl,$(ATARI)))
 PUI     := $(patsubst main,main pad_main,$(UI))
 PADS    := $(foreach p,nf conn store ovl plat tlsovl main,-Wl,-u,pad_$(p)) -Wl,-u,pad_store_ro -Wl,-u,pad_tlsovl_ro
-OBJS0   := $(OBJDIR)/crt0.o $(OBJDIR)/sting_s.o $(OBJDIR)/nf.o $(OBJDIR)/pad_nf.o $(OBJDIR)/crash_s.o $(OBJDIR)/coro_s.o \
-           $(addprefix $(OBJDIR)/,$(addsuffix .o,$(PCORE) ovl pad_ovl $(PATARI) $(PUI) cpucheck bell_snd gem_emu savejob progbar dirread viewer pvimp ftp repo))
+OBJS0   := $(OBJDIR)/crt0.o $(OBJDIR)/sting_s.o $(OBJDIR)/nf.o $(OBJDIR)/pad_nf.o $(OBJDIR)/crash_s.o \
+           $(addprefix $(OBJDIR)/,$(addsuffix .o,$(PCORE) ovl pad_ovl $(PATARI) $(PUI) cpucheck bell_snd gem_emu savejob progbar dirread viewer pvimp libimp))
 # 2.21's pads (the syncs of 17 Nov 2026 moved nearly every function): after
 # each object, code, read-only data, data and BSS in bytes, so everything
 # outside the files the syncs changed is at 2.20's places modulo 256, as
@@ -100,8 +100,8 @@ HDRS    := $(wildcard src/*.h atari/*.h atari/include/*.h ui/*.h \
 $(OBJDIR)/filepick.o: CFLAGS += -DFP_FOLDERS -DFP_PLACES
 
 # what goes onto the Atari: binary/ (built, never committed)
-all: binary/email.prg binary/emailchk.acc binary/tls.ovl binary/tls060.ovl binary/emailpic.ovl binary/roots.dat \
-	binary/firebee/email.prg binary/firebee/emailchk.acc binary/firebee/tls.ovl binary/firebee/emailpic.ovl
+all: binary/email.prg binary/emailchk.acc binary/tls.ovl binary/tls060.ovl binary/emailpic.ovl binary/emaillib.ovl binary/roots.dat \
+	binary/firebee/email.prg binary/firebee/emailchk.acc binary/firebee/tls.ovl binary/firebee/emailpic.ovl binary/firebee/emaillib.ovl
 
 binary/email.prg: $(OBJDIR)/mail.elf common/tools/elf2tos.py | binary
 	PRGFLAGS=7 python3 common/tools/elf2tos.py $< $@
@@ -229,6 +229,50 @@ $(OBJDIR)/pvimp.c binary/emailpic.ovl binary/firebee/emailpic.ovl: $(PDIR)/pvovl
 $(OBJDIR)/pvimp.o: $(OBJDIR)/pvimp.c | $(OBJDIR)
 	$(CC) $(CFLAGS) -c -o $@ $<
 
+# EMAILLIB.OVL, the Library as a place in the Save dialogs (ui/libovl.h,
+# libovl/head.c; decided 19 Dec 2026): common's libplace.c with ftp.c, repo.c
+# and coro.S as they are, linked at 0 with the program's C library, files and
+# connection left as imports (mkovl.py, tag "EMLB": $(OBJDIR)/libimp.c, linked
+# into EMAIL.PRG). Loaded for a Save dialog where the memory after it keeps the
+# start's floor, let go when the store ends. 68000 code, a ColdFire build for
+# the FireBee. No libgcc, as EMAILPIC.OVL (libovl/arith.c)
+LDIR    := $(OBJDIR)/libovl
+LOBJ    := head libplace ftp repo arith coro_s
+LCF     := -Ipvovl/include
+$(LDIR) $(LDIR)-cf:
+	mkdir -p $@
+$(LDIR)/head.o: libovl/head.c ui/libovl.h $(HDRS) | $(LDIR)
+	$(CC) $(CFLAGS) $(LCF) -c -o $@ $<
+$(LDIR)/arith.o: libovl/arith.c | $(LDIR)
+	$(CC) $(CFLAGS) -c -o $@ $<
+$(LDIR)/coro_s.o: common/atari/coro.S | $(LDIR)
+	$(CC) -m68000 -c -o $@ $<
+$(LDIR)/libplace.o: common/ui/libplace.c $(HDRS) | $(LDIR)
+	$(CC) $(CFLAGS) $(LCF) -c -o $@ $<
+$(LDIR)/%.o: common/src/%.c $(HDRS) | $(LDIR)
+	$(CC) $(CFLAGS) $(LCF) -c -o $@ $<
+$(LDIR)/libovl.elf: $(addprefix $(LDIR)/,$(addsuffix .o,$(LOBJ))) libovl/ovl.ld
+	$(CC) -m68000 $(PLDFLAGS:pvovl/ovl.ld=libovl/ovl.ld) -o $@ $(addprefix $(LDIR)/,$(addsuffix .o,$(LOBJ)))
+LCCF    := $(subst -m68000,-mcpu=5475,$(CFLAGS)) $(LCF)
+LCOBJ   := head libplace ftp repo coro_s ll64
+$(LDIR)-cf/head.o: libovl/head.c ui/libovl.h $(HDRS) | $(LDIR)-cf
+	$(CC) $(LCCF) -c -o $@ $<
+$(LDIR)-cf/libplace.o: common/ui/libplace.c $(HDRS) | $(LDIR)-cf
+	$(CC) $(LCCF) -c -o $@ $<
+$(LDIR)-cf/coro_s.o: common/atari/coro.S | $(LDIR)-cf
+	$(CC) -mcpu=5475 -c -o $@ $<
+$(LDIR)-cf/%.o: common/src/%.c $(HDRS) | $(LDIR)-cf
+	$(CC) $(LCCF) -c -o $@ $<
+$(LDIR)-cf/%.o: common/atari/%.c | $(LDIR)-cf
+	$(CC) $(LCCF) -c -o $@ $<
+$(LDIR)-cf/libovl.elf: $(addprefix $(LDIR)-cf/,$(addsuffix .o,$(LCOBJ))) libovl/ovl.ld
+	$(CC) -mcpu=5475 $(PLDFLAGS:pvovl/ovl.ld=libovl/ovl.ld) -o $@ $(addprefix $(LDIR)-cf/,$(addsuffix .o,$(LCOBJ)))
+$(OBJDIR)/libimp.c binary/emaillib.ovl binary/firebee/emaillib.ovl: $(LDIR)/libovl.elf $(LDIR)-cf/libovl.elf common/tools/mkovl.py | binary binary/firebee
+	python3 common/tools/mkovl.py --tag EMLB --list lib_imports --program EMAIL.PRG \
+		$(LDIR)/libovl.elf binary/emaillib.ovl $(LDIR)-cf/libovl.elf binary/firebee/emaillib.ovl $(OBJDIR)/libimp.c
+$(OBJDIR)/libimp.o: $(OBJDIR)/libimp.c | $(OBJDIR)
+	$(CC) $(CFLAGS) -c -o $@ $<
+
 # EMail's icon (the AERA guidelines, 5.5): drawn in common/icons/EMAIL.txt,
 # made into icons/ (the desktop's RSC and ICN files), ui/icon.h and
 # icon16.h (the About box, the iconified window) and docs/icon*.png;
@@ -256,8 +300,6 @@ $(OBJDIR)/crt0.o: common/atari/crt0.S | $(OBJDIR)
 $(OBJDIR)/sting_s.o: common/atari/sting.S | $(OBJDIR)
 	$(CC) -m68000 -c -o $@ $<
 $(OBJDIR)/crash_s.o: common/atari/crash.S | $(OBJDIR)
-	$(CC) -m68000 -c -o $@ $<
-$(OBJDIR)/coro_s.o: common/atari/coro.S | $(OBJDIR)
 	$(CC) -m68000 -c -o $@ $<
 $(OBJDIR)/nf.o: common/atari/nf.S | $(OBJDIR)
 	$(CC) -m68000 -c -o $@ $<
@@ -553,8 +595,8 @@ binary/email.hyp: docs/GUIDE.md tools/mkhelp.py VERSION docs/front.json docs/hel
 # email-x.y-firebee.zip, the same names inside (decided 22 Nov 2026;
 # EUpdate takes the one for the machine it runs on)
 SHARED  := binary/cacert.pem binary/roots.dat binary/email.hyp binary/email.ref
-DIST    := binary/email.prg binary/emailchk.acc binary/tls.ovl binary/tls060.ovl binary/emailpic.ovl $(SHARED)
-DISTFB  := binary/firebee/email.prg binary/firebee/emailchk.acc binary/firebee/tls.ovl binary/firebee/emailpic.ovl $(SHARED)
+DIST    := binary/email.prg binary/emailchk.acc binary/tls.ovl binary/tls060.ovl binary/emailpic.ovl binary/emaillib.ovl $(SHARED)
+DISTFB  := binary/firebee/email.prg binary/firebee/emailchk.acc binary/firebee/tls.ovl binary/firebee/emailpic.ovl binary/firebee/emaillib.ovl $(SHARED)
 ICONS   := icons/EMAIL.RSC icons/EMAILNV.RSC icons/EMAIL.ICN icons/EMAILMK.ICN
 dist: all help
 	rm -rf dist

@@ -182,6 +182,10 @@ try:
     r.click(*ATTACH)
     time.sleep(5)
     r.shot("l6-again")
+    r.click(*DRIVE)                      # the session was given back with the overlay: the Library again
+    time.sleep(2)
+    r.click(*LIBRARY)
+    time.sleep(6)
     r.click(*FIRST_ROW)
     time.sleep(1)
     r.key(K["RETURN"])
@@ -202,6 +206,14 @@ try:
     dlg = r.shot("l10-folders")
     check("File > Save all attachments... opens the folder dialog", changed(before, dlg) > 0.05,
           "%.1f%% of the screen" % (100 * changed(before, dlg)))
+    r.click(*DRIVE)
+    time.sleep(2)
+    r.click(*LIBRARY)
+    time.sleep(6)
+    r.click(*FIRST_ROW)                  # the folder Mail, entered and chosen
+    time.sleep(1)
+    r.key(K["RETURN"])
+    time.sleep(5)
     r.key(K["RETURN"])
     time.sleep(25)
     r.shot("l11-all-saved")

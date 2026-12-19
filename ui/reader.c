@@ -1199,8 +1199,10 @@ static void save_as(const char *aname, short i, const char *from)
 	/* while it is open, the names asked of EContact still come (people_poll); a timed
 	   mail check waits until it closes, as in EMail's other dialogs: a check is a job
 	   with its own progress and alerts */
-	if (!filepick_save(&spec, save_dir, save_recent, name, sizeof(name), full, sizeof(full), people_poll))
+	if (!filepick_save(&spec, save_dir, save_recent, name, sizeof(name), full, sizeof(full), people_poll)) {
+		library_exit();
 		return;
+	}
 	if (library_path(full)) {
 		/* the Library (decided 19 Dec 2026): written to a file of its own, then stored as it is */
 		const char *tmp = library_temp();
@@ -1212,8 +1214,10 @@ static void save_as(const char *aname, short i, const char *from)
 				status("Stopped.");
 		}
 		pf_remove(tmp);
+		library_exit();		/* its overlay given back */
 		return;
 	}
+	library_exit();
 	if (i >= 0 ? part_to_file(i, full) : copy_file(from, full))
 		statusf("Saved %s.", name);
 }
@@ -1299,12 +1303,16 @@ void reader_save_all(void)
 	save_dir_init();
 	filepick_system = opt.sysfsel;
 	library_setup();		/* the Library as a place (library.c) */
-	if (!filepick_folder(&spec, save_dir, save_recent, folder, sizeof(folder), people_poll))
-		return;
-	if (library_path(folder)) {
-		save_all_library(folder);
+	if (!filepick_folder(&spec, save_dir, save_recent, folder, sizeof(folder), people_poll)) {
+		library_exit();
 		return;
 	}
+	if (library_path(folder)) {
+		save_all_library(folder);
+		library_exit();		/* its overlay given back */
+		return;
+	}
+	library_exit();
 	if ((names = malloc((size_t)n * sizeof(*names))) == 0) {
 		alert(1, "[1][Not enough memory.][ OK ]");
 		return;

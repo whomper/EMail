@@ -47,7 +47,7 @@ def install_prg(hd, src=None, ovl=True):
     the alert they give)"""
     shutil.copy(src or os.path.join(ROOT, "binary", PRG), os.path.join(hd, PRG))
     if ovl:
-        for f in ("tls.ovl", "tls060.ovl", "emailpic.ovl"):
+        for f in ("tls.ovl", "tls060.ovl", "emailpic.ovl", "emaillib.ovl"):
             shutil.copy(os.path.join(ROOT, "binary", f), os.path.join(hd, f))
     print("program:", PRG, "from", src or "binary/", "with TLS.OVL" if ovl else "without TLS.OVL", flush=True)
 
