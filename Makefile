@@ -58,7 +58,7 @@ HBSSLOBJ = $(patsubst $(BSSL)/src/%.c,$(OBJDIR)/hbssl/%.o,$(BSSLSRC))
 
 CORE    := util charset mime links conn imap pop3 smtp store compose mail futil bidi secret ctime tz
 ATARI   := libc tos plat_tos net_tos sting gem tls_ovl crash bigbuf
-UI      := main draw text notify tooltip aboutline win folders list find reader editor dialogs popup font fontsel about dsp_ovl theme etheme help av alert mbar aboutbox iconify clip clipedit dd busy people_ask dialog field av_people people_file panebar hebkey xlate translate textsel langs click arrowed printmsg print filepick fsel dirlist bell winset
+UI      := main draw text notify tooltip aboutline win folders list find reader editor dialogs popup font fontsel about dsp_ovl theme etheme help av alert mbar aboutbox iconify clip clipedit dd busy people_ask dialog field av_people people_file panebar hebkey xlate translate textsel langs click arrowed printmsg print filepick fsel dirlist bell winset library libplace
 
 OBJDIR  := build
 # EMAIL.PRG's objects with a pad after each file 2.20 grew or shrank
@@ -69,8 +69,8 @@ PCORE   := $(patsubst conn,conn pad_conn,$(patsubst store,store pad_store,$(CORE
 PATARI  := $(patsubst plat_tos,plat_tos pad_plat,$(patsubst tls_ovl,tls_ovl pad_tlsovl,$(ATARI)))
 PUI     := $(patsubst main,main pad_main,$(UI))
 PADS    := $(foreach p,nf conn store ovl plat tlsovl main,-Wl,-u,pad_$(p)) -Wl,-u,pad_store_ro -Wl,-u,pad_tlsovl_ro
-OBJS0   := $(OBJDIR)/crt0.o $(OBJDIR)/sting_s.o $(OBJDIR)/nf.o $(OBJDIR)/pad_nf.o $(OBJDIR)/crash_s.o \
-           $(addprefix $(OBJDIR)/,$(addsuffix .o,$(PCORE) ovl pad_ovl $(PATARI) $(PUI) cpucheck bell_snd gem_emu savejob progbar dirread viewer pvimp))
+OBJS0   := $(OBJDIR)/crt0.o $(OBJDIR)/sting_s.o $(OBJDIR)/nf.o $(OBJDIR)/pad_nf.o $(OBJDIR)/crash_s.o $(OBJDIR)/coro_s.o \
+           $(addprefix $(OBJDIR)/,$(addsuffix .o,$(PCORE) ovl pad_ovl $(PATARI) $(PUI) cpucheck bell_snd gem_emu savejob progbar dirread viewer pvimp ftp repo))
 # 2.21's pads (the syncs of 17 Nov 2026 moved nearly every function): after
 # each object, code, read-only data, data and BSS in bytes, so everything
 # outside the files the syncs changed is at 2.20's places modulo 256, as
@@ -97,7 +97,7 @@ HDRS    := $(wildcard src/*.h atari/*.h atari/include/*.h ui/*.h \
            common/src/*.h common/atari/*.h common/atari/include/*.h common/ui/*.h common/dsp/*.h)
 
 # Save all attachments' folder dialog (decided 8 Dec 2026): filepick_folder
-$(OBJDIR)/filepick.o: CFLAGS += -DFP_FOLDERS
+$(OBJDIR)/filepick.o: CFLAGS += -DFP_FOLDERS -DFP_PLACES
 
 # what goes onto the Atari: binary/ (built, never committed)
 all: binary/email.prg binary/emailchk.acc binary/tls.ovl binary/tls060.ovl binary/emailpic.ovl binary/roots.dat \
@@ -256,6 +256,8 @@ $(OBJDIR)/crt0.o: common/atari/crt0.S | $(OBJDIR)
 $(OBJDIR)/sting_s.o: common/atari/sting.S | $(OBJDIR)
 	$(CC) -m68000 -c -o $@ $<
 $(OBJDIR)/crash_s.o: common/atari/crash.S | $(OBJDIR)
+	$(CC) -m68000 -c -o $@ $<
+$(OBJDIR)/coro_s.o: common/atari/coro.S | $(OBJDIR)
 	$(CC) -m68000 -c -o $@ $<
 $(OBJDIR)/nf.o: common/atari/nf.S | $(OBJDIR)
 	$(CC) -m68000 -c -o $@ $<

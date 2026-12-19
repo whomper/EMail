@@ -59,6 +59,10 @@ typedef struct {
 } PFTIME;
 
 void pf_now(PFTIME *t);		/* local wall clock */
+/* common's ftp.c (the Library, ui/library.c): a transfer's big buffer, 0 = none (the heap's), and an open file's date */
+void *pf_bigbuf(long want, long *got, int *tt);
+void pf_bigfree(void *p);
+int  pf_settime_h(int h, const PFTIME *t);
 /* a variable from the program's environment (TZ under MiNT or MagiC),
    or NULL */
 const char *pf_getenv(const char *name);

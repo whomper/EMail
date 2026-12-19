@@ -2275,6 +2275,7 @@ int app_main(void)
 	for (d = 0; d < naccts; d++)
 		folders_save(accts[d]);
 	store_save_settings();
+	library_exit();		/* its session closed */
 	win_close(&w_editor);
 	viewer_close();		/* and VIEW.TMP gone */
 	main_close();

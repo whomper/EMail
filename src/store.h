@@ -174,6 +174,7 @@ extern int store_plain_passwords;	/* EMAIL.INF still has some as typed */
 ACCOUNT *acct_new(void);
 /* the servers in use: the gateway's (plain), or in a Direct connection the
    provider's (TLS). smtp: 0 incoming, 1 outgoing */
+const char *store_dir(void);		/* the data folder */
 const char *acct_host(ACCOUNT *a, int smtp);
 unsigned short acct_port(ACCOUNT *a, int smtp);
 int acct_sec(ACCOUNT *a, int smtp);		/* SEC_* (conn.h) */

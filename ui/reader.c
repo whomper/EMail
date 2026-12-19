@@ -1174,9 +1174,10 @@ static void save_as(const char *aname, short i, const char *from)
 	static char ext[4], tname[16];
 	static DL_TYPE types[2];
 	static FP_SPEC spec = { "Save the attachment as", "Save", "No folder saved in yet", "EMAIL", types, 1 };
-	char name[FP_NAMEW], full[FP_PATH + FP_NAMEW], *dot;
+	char name[FP_LONG], full[FP_PATH + FP_LONG], *dot;
 	save_dir_init();
 	short_name(aname, name);
+	library_name(aname);		/* the Library place proposes the long name */
 	dot = strrchr(name, '.');
 	spec.ntypes = 1;
 	types[0].name = "All files";
@@ -1194,11 +1195,25 @@ static void save_as(const char *aname, short i, const char *from)
 		spec.ntypes = 2;
 	}
 	filepick_system = opt.sysfsel;
+	library_setup();		/* the Library as a place (library.c) */
 	/* while it is open, the names asked of EContact still come (people_poll); a timed
 	   mail check waits until it closes, as in EMail's other dialogs: a check is a job
 	   with its own progress and alerts */
 	if (!filepick_save(&spec, save_dir, save_recent, name, sizeof(name), full, sizeof(full), people_poll))
 		return;
+	if (library_path(full)) {
+		/* the Library (decided 19 Dec 2026): written to a file of its own, then stored as it is */
+		const char *tmp = library_temp();
+		if (i >= 0 ? part_to_file(i, tmp) : copy_file(from, tmp)) {
+			int r = library_store(tmp, full);
+			if (r == 1)
+				statusf("Saved %s.", name);
+			else if (r < 0)
+				status("Stopped.");
+		}
+		pf_remove(tmp);
+		return;
+	}
 	if (i >= 0 ? part_to_file(i, full) : copy_file(from, full))
 		statusf("Saved %s.", name);
 }
@@ -1207,6 +1222,63 @@ void reader_save_attachment(short i)
 {
 	if (cur_msg && i >= 0 && i < cur_msg->nparts)
 		save_as(cur_msg->parts[i].name, i, NULL);
+}
+
+/* Save all attachments into the Library (decided 19 Dec 2026): each part written to a file of its own,
+   then stored under its own long name in the folder chosen ("LIB:\\Mail\\"); two of the same name in
+   the message get " 2", " 3" before the extension, as a name taken would be replaced there. One bar for
+   them all, as for a disk */
+static void save_all_library(const char *folder)
+{
+	short n = cur_msg->nparts, i, j, saved = 0;
+	long total = 0;
+	int failed = 0;
+	const char *tmp = library_temp();
+	char nm[FP_LONG], other[FP_LONG], path[FP_PATH + FP_LONG];
+	for (i = 0; i < n; i++)
+		total += cur_msg->parts[i].size > 0 ? cur_msg->parts[i].size : 1;
+	sj_begin(total, n);
+	for (i = 0; i < n; i++) {
+		short d = 2;
+		int r;
+		library_clean(cur_msg->parts[i].name, nm, sizeof(nm));
+		for (j = 0; j < i; j++) {
+			library_clean(cur_msg->parts[j].name, other, sizeof(other));
+			if (!strcmp(nm, other)) {
+				char base[FP_LONG], ext[16], *dot;
+				library_clean(cur_msg->parts[i].name, base, sizeof(base));
+				dot = strrchr(base, '.');
+				str_copy(ext, dot && dot != base ? dot : "", sizeof(ext));
+				if (dot && dot != base)
+					*dot = 0;
+				snprintf(nm, sizeof(nm), "%s %d%s", base, d++, ext);
+				j = -1;
+			}
+		}
+		snprintf(path, sizeof(path), "%s%s", folder, nm);
+		if (!sj_part(i, tmp, nm)) {
+			failed = !sj_stopped;
+			break;
+		}
+		r = library_store(tmp, path);
+		pf_remove(tmp);
+		if (r != 1) {
+			if (r < 0)
+				sj_stopped = 1;
+			else
+				failed = 2;	/* (the alert has been said) */
+			break;
+		}
+		saved++;
+	}
+	pf_remove(tmp);
+	sj_end();
+	if (failed == 1)
+		alert(1, "[1][%s][ OK ]", sj_err);
+	if (sj_stopped || failed)
+		statusf("%s: %d of %d attachments saved.", failed ? "Not finished" : "Stopped", saved, n);
+	else
+		statusf("Saved %d attachments in the Library.", saved);
 }
 
 /* Save all attachments (decided 8 Dec 2026): the folder chosen once in the
@@ -1226,8 +1298,13 @@ void reader_save_all(void)
 	n = cur_msg->nparts;
 	save_dir_init();
 	filepick_system = opt.sysfsel;
+	library_setup();		/* the Library as a place (library.c) */
 	if (!filepick_folder(&spec, save_dir, save_recent, folder, sizeof(folder), people_poll))
 		return;
+	if (library_path(folder)) {
+		save_all_library(folder);
+		return;
+	}
 	if ((names = malloc((size_t)n * sizeof(*names))) == 0) {
 		alert(1, "[1][Not enough memory.][ OK ]");
 		return;

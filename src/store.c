@@ -130,6 +130,12 @@ ACCOUNT *acct_new(void)
 	return a;
 }
 
+/* EMail's data folder (EMAIL\\ next to the program or where EMAIL.INF says) */
+const char *store_dir(void)
+{
+	return mail_dir;
+}
+
 const char *acct_host(ACCOUNT *a, int smtp)
 {
 	if (opt.falcon) {

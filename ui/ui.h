@@ -338,4 +338,13 @@ void menu_update(void);
 #define KEY_SCAN(k)  (((unsigned short)(k)) >> 8)
 #define KEY_ASCII(k) ((unsigned char)((k) & 0xff))
 
+/* the Library as a place in the Save dialogs (library.c) */
+void library_setup(void);
+void library_name(const char *name);
+void library_clean(const char *name, char *out, int n);
+int library_path(const char *path);
+int library_store(const char *local, const char *path);
+const char *library_temp(void);
+void library_exit(void);
+
 #endif
