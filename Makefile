@@ -80,9 +80,9 @@ OBJS0   := $(OBJDIR)/crt0.o $(OBJDIR)/sting_s.o $(OBJDIR)/nf.o $(OBJDIR)/pad_nf.
 # common/atari/codepad.S, its symbols kept with -u
 KEEP := nf:194:0:0:0 pad_nf:0:0:252:0 util:194:183:0:0 conn:104:0:0:0 pad_conn:122:0:0:248 smtp:192:0:252:0 ovl:146:0:0:0 \
 	tos:114:0:4:0 net_tos:138:0:0:0 gem:66:0:254:238 crash:208:0:0:0 bigbuf:66:0:250:214 text:242:0:0:238 find:168:0:0:222 \
-	dialogs:144:0:0:114 av:218:0:0:252 aboutbox:56:0:252:0 iconify:0:232:0:234 dd:0:0:0:12 field:152:0:0:0 pad_main:132:0:0:0 \
+	dialogs:26:0:0:114 av:218:0:0:252 aboutbox:56:0:252:0 iconify:0:232:0:234 dd:0:0:0:12 field:152:0:0:0 pad_main:132:0:0:0 \
 	draw:154:0:254:0 tooltip:22:0:0:0 aboutline:66:0:246:154 win:104:0:0:236 list:20:0:0:0 editor:142:0:0:248 people_ask:200:0:0:240 \
-	dialog:88:0:0:228 compose:140:0:0:142 notify:0:0:0:66 mbar:0:0:248:0 main:126:0:0:0 reader:144:244:228:0 about:208:0:0:0 \
+	dialog:88:0:0:228 compose:140:0:0:142 notify:0:0:0:66 mbar:0:0:240:0 main:126:0:0:0 reader:144:244:228:0 about:208:0:0:0 \
 	folders:0:0:248:4 sting_s:0:114:110:0 charset:12:0:0:0 mime:144:0:0:0 imap:174:0:0:0 pop3:152:0:0:0 store:12:0:0:0 \
 	mail:48:0:0:252 arrowed:202:0:0:0 help:220:0:0:0 print:186:0:98:152 crash_s:0:0:0:0 libc:252:0:250:0 popup:198:0:0:0 \
 	dsp_ovl:60:0:0:0 theme:34:0:0:0 dirlist:168:0:200:84 etheme:0:0:0:244 alert:190:0:0:0 pad_ovl:94:0:0:236 bell:240:0:0:164 \

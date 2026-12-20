@@ -21,10 +21,12 @@
 #define DMAX 96	/* Settings: 80 objects with its seven pages (2 Dec 2026) */
 #define TMAX 24
 
-static OBJECT tree[DMAX];
+static OBJECT tree_main[DMAX];
+static OBJECT *tree = tree_main;	/* the picker builds in a copy of its own (zone_pick) */
 static void make_eyes(void);
 static short nlf, npw;
-static TEDINFO ted[TMAX];
+static TEDINFO ted_main[TMAX];
+static TEDINFO *ted = ted_main;
 /* a field's template and valid characters: every field's are the same
    characters, so one string of each serves all, from its end (3 KB less
    than a pair a field; the room for the translation, 7 Nov 2026) */
@@ -61,7 +63,7 @@ void d_begin(short w, short h)
 	}
 	lf_forget(tree);
 	nlf = npw = 0;
-	memset(tree, 0, sizeof(tree));
+	memset(tree, 0, DMAX * sizeof(OBJECT));
 	nobj = 1;
 	nted = 0;
 	last_child = 0;
@@ -993,6 +995,8 @@ typedef struct {
 	OBJECT tree[DMAX];
 	TEDINFO ted[TMAX];
 	short page[DMAX], n[5];
+	OBJECT *tree_was;
+	TEDINFO *ted_was;
 } KEEP;
 static GRECT pick_area;		/* where the last picker was */
 
@@ -1023,10 +1027,16 @@ static void zone_pick(void)
 		if (!strcmp(t->name, s_zone))
 			sel = i;
 	}
-	/* the picker builds in the one tree: keep the settings aside */
-	memcpy(z->keep.tree, tree, sizeof(z->keep.tree));
-	memcpy(z->keep.ted, ted, sizeof(z->keep.ted));
+	/* the picker builds in a tree of its own, at another address: under
+	   XaAES the one tree built over the open Settings window again took
+	   the form_button of its Cancel into the AES's stale record of the
+	   window's tree, a bus error (20 Dec 2026). The settings stay where
+	   they are, their records and counts kept aside. */
 	memcpy(z->keep.page, page_of, sizeof(z->keep.page));
+	z->keep.tree_was = tree;
+	z->keep.ted_was = ted;
+	tree = z->keep.tree;
+	ted = z->keep.ted;
 	z->keep.n[0] = nobj;
 	z->keep.n[1] = nted;
 	z->keep.n[2] = last_child;
@@ -1035,8 +1045,8 @@ static void zone_pick(void)
 	pick_from = sel;
 	i = pick_w("Your time zone", z->items, n, 38);
 	pick_from = 0;
-	memcpy(tree, z->keep.tree, sizeof(z->keep.tree));
-	memcpy(ted, z->keep.ted, sizeof(z->keep.ted));
+	tree = z->keep.tree_was;
+	ted = z->keep.ted_was;
 	memcpy(page_of, z->keep.page, sizeof(z->keep.page));
 	nobj = z->keep.n[0];
 	nted = z->keep.n[1];

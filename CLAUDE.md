@@ -211,6 +211,15 @@ These come from AERA-Atari's repo template and are the same in every app's CLAUD
 
 EMail is in maintenance mode while EWeb, EPDF and EPlay go to 1.0 (AERA-Atari, ATARI-APP-GUIDELINES.md,
 section 8; AERA-Atari 8ddb463). Until the owner ends it:
+- Done in 2.48 (20 Dec 2026, a crash-fault release with that fix alone): a tester's bus error under XaAES in
+  Settings > Connection's time zone list ("PROCESS EMAIL KILLED: MEMORY VIOLATION"), on its Cancel and its OK alike,
+  in every release since the windowed dialogs (2.38 or before). The list built its rows in the one dialog tree, over
+  the open Settings window's own; XaAES took the Cancel's form_button into its stale record of that tree. The list
+  now builds in a tree and TEDINFOs of its own (the heap, as its 7 KB already was), the Settings' tree stays put.
+  `tests/aranym/zone_test.py` (ARAnyM, FreeMiNT, XaAES; fails on 2.46 and 2.47, passes now). Reported with it and
+  left to the owner (the user experience): a way to download without attachments or later, Esc to stop a long
+  attachment's download (Esc or Undo already stop the network, guidelines 7.1; the tester saw it not stop), and
+  "Messages to load at a time" read as a total (the setting is the page, the window only grows). Maintenance is back.
 - Done in 2.47 (19 Dec 2026, decided 19 Dec 2026, maintenance lifted for it): Save to Library. Save attachment and
   Save all attachments offer the Library (the Document Repository, the Gateway's `--library`, Gateway 1.70 or newer)
   as a place in the family's file dialog: EMAILLIB.OVL (common's libsave.c and libovl.mk at 1064b7d17, loaded only where
