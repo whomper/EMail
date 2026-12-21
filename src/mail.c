@@ -864,16 +864,22 @@ static void pop_cb(void *ud, long num, const char *uid, long size)
 	}
 	if (c->fail)
 		return;
-	prog_start(0, size, 0, "%s: downloading message %ld", c->a->name, c->got + 1);
 	sb_init(&msg);
 	/* larger than Settings' limit, or than the memory there is: its
 	   header and the start of its text, the message left on the server
 	   (decided 21 Nov 2026; until 2.25 the memory error ended the check) */
 	big = size > mail_big_limit() || (size > 4096 && !sb_reserve(&msg, size + 1024));
+	/* the progress line counts what is fetched: a big message's start, not
+	   all of it ("3.3 MB, 10 min left" for the 500 KB that came, 21 Dec 2026) */
+	prog_start(0, big && size > mail_big_limit() ? mail_big_limit() : size, 0,
+		   "%s: downloading message %ld", c->a->name, c->got + 1);
 	if (big) {
 		int cut = 0;
 		sb_free(&msg);
-		r = pop3_top(c->p, num, mail_big_limit() / 40, mail_big_limit(), &msg, &cut);
+		/* TOP's lines: the limit over 76, the longest line of an attachment
+		   (base64), so the server sends about the limit and no more; a
+		   message of text lines comes as far as its lines go */
+		r = pop3_top(c->p, num, mail_big_limit() / 76, mail_big_limit(), &msg, &cut);
 		if (r > 0)
 			pop_partial(&msg, size);
 	} else {
