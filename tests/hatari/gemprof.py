@@ -154,6 +154,20 @@ try:
         p.after_event = "folders_select"
         print(p.action("the Inbox opened (500 headers from disk)", lambda: r.click(40, 105), settle=12), flush=True)
         os.environ["ONLY_NEW"] = os.environ["ONLY_LETTER"] = "1"
+    if os.environ.get("ONLY_FIND"):
+        # speed.py's "Find left (Undo)": Find opened, e and x typed, then Undo, to the next event call
+        def undo():
+            with open(os.path.join(p.work, "cmd.fifo"), "w") as f:
+                f.write("hatari-event keypress 0x61\n")
+        r.key("ctrl+f")
+        time.sleep(3)
+        r.key("e")
+        time.sleep(3)
+        r.key("x")
+        time.sleep(3)
+        r.still()
+        print(p.action("Find left (Undo)", undo), flush=True)
+        os.environ["ONLY_NEW"] = os.environ["ONLY_LETTER"] = "1"
     if os.environ.get("ONLY_LINE"):
         # speed.py's "a line down the letter (Down)": the long letter shown, Tab to it, one line down
         r.key("Down")
