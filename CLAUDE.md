@@ -216,8 +216,8 @@ section 8; AERA-Atari 8ddb463). Until the owner ends it:
   came back empty did: a 3.3 MB message on a slow link could not be stopped), `tests/hatari/flowstop_test.py` (a POP3
   server streaming a 3.4 MB message; on every core row); a POP3 message over Settings' limit asks TOP for the
   limit's worth of lines (limit/76, not /40: about twice the limit of an attachment had been sent and thrown away)
-  and its progress line counts the limit, not the whole message. Left to the owner: the wording of "Messages to
-  load at a time". Maintenance is back.
+  and its progress line counts the limit, not the whole message. The label "Messages to load at a time" reads "Messages to show at first" (the
+  proposal shipped as approved, decided 22 Dec 2026; the owner may revise it). Maintenance is back.
 - Done in 2.48 (20 Dec 2026, a crash-fault release with that fix alone): a tester's bus error under XaAES in
   Settings > Connection's time zone list ("PROCESS EMAIL KILLED: MEMORY VIOLATION"), on its Cancel and its OK alike,
   in every release since the windowed dialogs (2.38 or before). The list built its rows in the one dialog tree, over

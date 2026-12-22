@@ -897,8 +897,8 @@ are underlined).
 **Settings** (Options > Settings, Ctrl+,) has seven pages in its
 sidebar; the black bar names the page shown.
 
-- **Mail:** how often to check, the bell, how many messages to load at a
-  time, the size above which a message comes without its attachments,
+- **Mail:** how often to check, the bell, how many messages to show at
+  first (a page: "load more" adds another), the size above which a message comes without its attachments,
   keeping read messages on disk, starting offline, and the file selector.
 - **Writing:** the column where your lines wrap.
 - **Signature:** four lines added to new messages, replies and forwards,

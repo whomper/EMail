@@ -1119,7 +1119,7 @@ static int settings_numbers_ok(void)
 {
 	short pg = (short)atoi(s_page), wr = (short)atoi(s_wrap), big = (short)atoi(s_big), page = 0, field = 0;
 	if (pg < 20 || pg > 1000) {
-		alert(1, "[1][Messages to load at a time:|type a number from 20 to 1000.][ OK ]");
+		alert(1, "[1][Messages to show at first:|type a number from 20 to 1000.][ OK ]");
 		page = page_of[f_page];
 		field = f_page;
 	} else if (big < 50 || big > 9999) {
@@ -1297,7 +1297,7 @@ static void part_mail(short x, short y)
 	d_add(G_STRING, 0, 0, (long)"min", x + FX + 4, ROW(0), 3, 1);
 	/* decided 27 Nov 2026: a soothing bell, in EMail and EMail check */
 	d_tick(x, ROW(1), "Ring a bell for new mail", T_BELL);
-	d_add(G_STRING, 0, 0, (long)"Messages to load at a time", x, ROW(2), 26, 1);
+	d_add(G_STRING, 0, 0, (long)"Messages to show at first", x, ROW(2), 25, 1);
 	f_page = d_field(x + FX, ROW(2), s_page, 4, '9');
 	/* a larger message comes without its attachments, which stay on the
 	   server and come when one is saved (decided 21 Nov 2026) */

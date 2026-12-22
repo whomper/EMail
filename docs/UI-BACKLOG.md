@@ -19,7 +19,7 @@ when it is there.
 | 3 | Translate in its own section of Options, with a line above and below (`ui/main.c` m_opts) | D5, MD11 | S | done, 2.15 |
 | 4 | `Write a log` in the menu and in Settings > Connection | D8, MD3 | S | done, 2.15 |
 | 5 | `Direct connection` without `(TLS)` in Options | D9, MD6 | S | done, 2.15 |
-| 6 | Out-of-range numbers in Settings refused by an alert, not clamped (the owner approved the words, 9 Nov 2026): `[1][Messages to load at a time:\|type a number from 20 to 1000.][ OK ]` and `[1][Wrap lines at column:\|type a number from 40 to 78.][ OK ]`; Settings stays on the page with the field ready, nothing saved until in range | D30, C21 | S | done, 2.15 |
+| 6 | Out-of-range numbers in Settings refused by an alert, not clamped (the owner approved the words, 9 Nov 2026): `[1][Messages to show at first:\|type a number from 20 to 1000.][ OK ]` (renamed 22 Dec 2026, 2.49) and `[1][Wrap lines at column:\|type a number from 40 to 78.][ OK ]`; Settings stays on the page with the field ready, nothing saved until in range | D30, C21 | S | done, 2.15 |
 | 7 | POP3 "leave mail on the server": the toggle button becomes a bitmap tick (`d_check` to `d_tick`); the pick list's rows nested as EFTP's `d_nest` | D23, C5, C10 | S each | done, 2.15 |
 | 8 | A black title band in every dialog (the hub does the Font and Languages dialogs) | D22, C4 | S to H | done, 2.16 (d_title) |
 | 9 | Pop-up labels drop their own padding once `popup()` adds the margin | D15, MD18 | S | done, 2.15 (popup_m) |
