@@ -1165,9 +1165,11 @@ static int partial(ACCOUNT *a, HDR *h, char **data, long *dlen)
 	sb_adds(&b, "Content-Type: multipart/mixed; boundary=\"" LEFT_BND "\"\r\n\r\n");
 	/* the note first: what isn't here, and where it is */
 	sb_adds(&b, "--" LEFT_BND "\r\nContent-Type: text/plain; charset=\"us-ascii\"\r\n\r\n");
-	if (left)
+	if (left && h->size > limit)
 		sb_printf(&b, "[This message is %ld KB, more than the %d KB set in Settings: its attachments are on the server. Save one to download it.]\r\n",
 			  (h->size + 1023) / 1024, opt.bigkb);
+	else if (left)
+		sb_adds(&b, "[Settings: attachments come when you save them. Its attachments are on the server. Save one to download it.]\r\n");
 	if (cut)
 		sb_printf(&b, "[This message's text is longer than %d KB: only its start was downloaded.]\r\n", opt.bigkb);
 	for (i = k = 0; i < n; i++) {
@@ -1288,7 +1290,7 @@ static int download(FOLDER *f, HDR *h, char **data, long *len, const char *what)
 		prog_start(0, h->size, 0, "%s: downloading the message", a->name);
 	t0 = pf_ms();
 	b0 = conn_bytes;
-	if (h->size > mail_big_limit())
+	if (h->size > mail_big_limit() || opt.noatt)
 		r = partial(a, h, &body, &blen);	/* without its attachments */
 	else
 		r = imap_fetch_body(a->im, h->uid, &body, &blen);

@@ -125,7 +125,7 @@ try:
     # the alert is centred on the screen
     from PIL import Image
     tall = Image.open(os.path.join(shots, "b2-read.png")).height
-    down = 42 if tall >= 480 else 0
+    down = (31 if machine.startswith("TT") else 42) if tall >= 480 else 0
     r.click(280, 283 + down)
     time.sleep(3)
     r.shot("b3-pdf-alert")

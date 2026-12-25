@@ -858,6 +858,13 @@ message comes, with the same note, and all of it stays on the server,
 even when the account deletes what it fetched; the messages after it
 come as usual.
 
+With "Attachments when I save them" ticked (Settings > Mail), an IMAP
+account does the same for every message, whatever its size: the text
+comes, each attachment's line says "on the server", and saving one (or
+opening a PDF with EPDF) fetches it then. A POP3 account can't fetch a
+part of a message, so it loads messages whole as before; ticking the
+box with one set up says so.
+
 **Printing** (File > Print..., Ctrl+P, or Print... in a message's menu):
 the message shown, or every message selected, each from a new page in
 one job. A page has From, To, Cc, Date and Subject, the attachments by
@@ -897,9 +904,11 @@ are underlined).
 **Settings** (Options > Settings, Ctrl+,) has seven pages in its
 sidebar; the black bar names the page shown.
 
-- **Mail:** how often to check, the bell, how many messages to show at
-  first (a page: "load more" adds another), the size above which a message comes without its attachments,
-  keeping read messages on disk, starting offline, and the file selector.
+- **Mail:** how often to check, the bell, how many messages per page (a
+  folder shows one page at first and "load more" adds another), the size
+  above which a message comes without its attachments, whether every
+  message of an IMAP account does, keeping read messages on disk,
+  starting offline, and the file selector.
 - **Writing:** the column where your lines wrap.
 - **Signature:** four lines added to new messages, replies and forwards,
   from every account.

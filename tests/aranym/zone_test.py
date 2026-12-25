@@ -25,12 +25,12 @@ with open(inf, "w", newline="") as f:
     f.write("[options]\r\nnatfeats=1\r\ntz=180\r\noffline=1\r\n[account]\r\nname=Dana\r\nfullname=Dana\r\n"
             "email=dana@test.local\r\nin=imap\r\nhost=127.0.0.1\r\nport=10143\r\nuser=dana\r\n"
             "pass=secret\r\nsmtphost=127.0.0.1\r\nsmtpport=10025\r\n")
-settings = "click 340 8; click 360 44; wait 2; click 220 361; wait 1"
-zone = "click 480 203; wait 2"
+settings = "click 340 8; click 360 44; wait 2; click 220 345; wait 1"
+zone = "click 480 187; wait 2"
 down = " ".join(["click 560 361;"] * 40)
 steps = "; ".join([
     "wait 25", settings, zone, down, "click 400 201", "click 520 425", "wait 2",
-    zone, "click 425 425", "wait 2", "click 575 393", "wait 2", "ctrl q", "wait 5"])
+    zone, "click 425 425", "wait 2", "click 575 409", "wait 2", "ctrl q", "wait 5"])
 r = subprocess.run([sys.executable, os.path.join(root, "common", "tests", "aranym", "run.py"), work, prg,
                     "--copy", inf, "--steps", steps,
                     "--expect", "EMAIL quit: out of the AES"])

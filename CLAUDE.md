@@ -211,6 +211,13 @@ These come from AERA-Atari's repo template and are the same in every app's CLAUD
 
 EMail is in maintenance mode while EWeb, EPDF and EPlay go to 1.0 (AERA-Atari, ATARI-APP-GUIDELINES.md,
 section 8; AERA-Atari 8ddb463). Until the owner ends it:
+- Pending for 2.50 (decided 25 Dec 2026, the owner's choices): "Attachments when I save them" in Settings > Mail
+  (NOATT=, off by default): every message of an IMAP account comes without its attachments, whatever its size, each
+  saved on demand as a large message's already are; ticking it with a POP3 account set up says once that only IMAP
+  can do it (POP3 loads messages whole). The label "Messages per page" (was "Messages to show at first"). The
+  Settings dialog two lines taller for the ninth row. `tests/hatari/noatt_test.py` (imap and pop3, each core row);
+  `zone_test.py` and `big_test.py` coordinates for the taller dialog and the TT. PLACE_PAD in store.c and dialogs.c
+  puts the code after what NOATT added back at 2.49's places mod 256.
 - Done in 2.49 (22 Dec 2026, the pending work of 2.48's tester round): Esc now ends a download whose data never
   pauses (common d6df3b9ff, conn.c's fill looks for the stop after its turn of the app's; before, only a read that
   came back empty did: a 3.3 MB message on a slow link could not be stopped), `tests/hatari/flowstop_test.py` (a POP3

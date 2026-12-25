@@ -42,7 +42,7 @@ OBJECT *d_tree(void)
 	return tree;
 }
 
-enum { T_KEEP, T_LOG, T_FALCON, T_DSP, T_COLOUR, T_PFILE, T_START, T_SYSFSEL, T_BELL, T_LEAVE };
+enum { T_KEEP, T_LOG, T_FALCON, T_DSP, T_COLOUR, T_PFILE, T_START, T_SYSFSEL, T_BELL, T_NOATT, T_LEAVE };
 static short s_on[T_LEAVE + 1];		/* keep, log, falcon, dsp, colour, people file, start, system selector, bell; an account's leave */
 
 static short page_of[DMAX], npages, cur_page, page_tab[8];	/* 1 to 7 */
@@ -806,6 +806,17 @@ static void tick_draw(short k)
 	dlg_draw(tree, tick_box[k]);
 }
 
+/* decided 25 Dec 2026: what NOATT= adds to this file's code moves what follows it, so a pad (a branch
+   over N bytes) after each place puts the rest back at 2.49's places mod 256 (guidelines 1.2, the
+   speed rig); refit with the sizes below when the code before them changes */
+#ifdef __mc68000__
+#define PLACE_PAD(n) __asm__ volatile("bra.w 9f\n\t.skip " #n "\n9:")
+#else
+#define PLACE_PAD(n) ((void)0)
+#endif
+
+static void noatt_note(void);
+
 /* r a tick or its label: switched, drawn, 1 */
 static int tick_hit(short r)
 {
@@ -816,7 +827,10 @@ static int tick_hit(short r)
 				s_on[tick_var[k]] = !s_on[tick_var[k]];
 				tick_draw(k);
 				evnt_timer_(120);
+				if (tick_var[k] == T_NOATT && s_on[T_NOATT])
+					noatt_note();
 			}
+			PLACE_PAD(174);
 			return 1;
 		}
 	return 0;
@@ -1119,7 +1133,7 @@ static int settings_numbers_ok(void)
 {
 	short pg = (short)atoi(s_page), wr = (short)atoi(s_wrap), big = (short)atoi(s_big), page = 0, field = 0;
 	if (pg < 20 || pg > 1000) {
-		alert(1, "[1][Messages to show at first:|type a number from 20 to 1000.][ OK ]");
+		alert(1, "[1][Messages per page:|type a number from 20 to 1000.][ OK ]");
 		page = page_of[f_page];
 		field = f_page;
 	} else if (big < 50 || big > 9999) {
@@ -1247,6 +1261,7 @@ static void settings_load(void)
 	snprintf(s_wrap, sizeof(s_wrap), "%d", opt.wrap);
 	s_on[T_KEEP] = opt.keepcache;
 	s_on[T_START] = opt.startoffline;
+	s_on[T_NOATT] = opt.noatt;
 	s_on[T_FALCON] = dlg_falcon;
 	s_on[T_DSP] = opt.dsp;
 	s_on[T_COLOUR] = opt.colour;
@@ -1297,7 +1312,7 @@ static void part_mail(short x, short y)
 	d_add(G_STRING, 0, 0, (long)"min", x + FX + 4, ROW(0), 3, 1);
 	/* decided 27 Nov 2026: a soothing bell, in EMail and EMail check */
 	d_tick(x, ROW(1), "Ring a bell for new mail", T_BELL);
-	d_add(G_STRING, 0, 0, (long)"Messages to show at first", x, ROW(2), 25, 1);
+	d_add(G_STRING, 0, 0, (long)"Messages per page", x, ROW(2), 25, 1);
 	f_page = d_field(x + FX, ROW(2), s_page, 4, '9');
 	/* a larger message comes without its attachments, which stay on the
 	   server and come when one is saved (decided 21 Nov 2026) */
@@ -1310,6 +1325,8 @@ static void part_mail(short x, short y)
 	/* off: Save as is the family's file dialog; on the first page, EMail
 	   having no General page (guidelines 5.12, decided 25 Nov 2026) */
 	d_tick(x, ROW(7), "Use the system file selector", T_SYSFSEL);
+	/* decided 25 Dec 2026: every message of an IMAP account without its attachments, whatever its size */
+	d_tick(x, ROW(8), "Attachments when I save them", T_NOATT);
 }
 
 static void part_writing(short x, short y)
@@ -1407,23 +1424,23 @@ static short settings_sidebar(short *ok)
 				       "  Gateway" };
 	short k, box, from;
 	/* seven parts in the list (Gateway's, decided 2 Dec 2026), two rows
-	   apart, the last a row clear of the dialog's foot; a page of eight rows (Mail's, with the bell's tick,
+	   apart, the last a row clear of the dialog's foot; a page of nine rows (Mail's, with the attachments' tick, decided 25 Dec 2026; eight with the bell's tick,
 	   decided 27 Nov 2026) within the page's box, a row of air above the
 	   buttons (fixed 29 Nov 2026: its last tick reached past the box, so
 	   another page didn't clear it, and touched the buttons; the family's
 	   rule since 2 Dec 2026) */
-	settings_begin(SX + 42, 16);
+	settings_begin(SX + 42, 18);
 	d_band(SX + 42, " Settings");
 	/* the list: plain words on white, the chosen one in a black bar, a
 	   line between it and the settings */
-	list_line = d_add(G_BOX, 0, 0, 0x00001171L, SW, 1, (short)(0 | (1 << 8)), 15);
+	list_line = d_add(G_BOX, 0, 0, 0x00001171L, SW, 1, (short)(0 | (1 << 8)), 17);
 	for (k = 0; k < 7; k++) {
 		npages++;
 		page_tab[npages] = d_add(G_BOXTEXT, TOUCHEXIT, 0, (long)d_ted(names[k], 0, 0x1180),
 					 (short)(0 | (2 << 8)), (short)(2 + k * 2),
 					 (short)((SW - 1) | (6 << 8)), 1);
 	}
-	box = d_add(G_IBOX, 0, 0, 0, SX - 1, 2, 42, 11);
+	box = d_add(G_IBOX, 0, 0, 0, SX - 1, 2, 42, 13);
 	for (k = 1; k <= 7; k++) {
 		from = nobj;
 		adding_page = k;
@@ -1446,8 +1463,8 @@ static short settings_sidebar(short *ok)
 		page_mark(from);
 	}
 	adding_page = 0;
-	d_button(SX + 18, 14, 10, "Cancel", EXIT);
-	*ok = d_button(SX + 30, 14, 10, "OK", EXIT | DEFAULT);
+	d_button(SX + 18, 16, 10, "Cancel", EXIT);
+	*ok = d_button(SX + 30, 16, 10, "OK", EXIT | DEFAULT);
 	d_end();
 	settings_count_crowded(box, *ok);
 	show_page(1, 0);
@@ -1475,6 +1492,7 @@ int dlg_settings(void)
 	opt.wrap = (short)atoi(s_wrap);
 	opt.keepcache = s_on[T_KEEP];
 	opt.startoffline = s_on[T_START];
+	opt.noatt = s_on[T_NOATT];
 	dlg_falcon = s_on[T_FALCON];
 	opt.dsp = s_on[T_DSP];
 	opt.colour = s_on[T_COLOUR];
@@ -1483,6 +1501,7 @@ int dlg_settings(void)
 	opt.peoplefile = s_on[T_PFILE];
 	str_copy(opt.peopledir, s_pdir, sizeof(opt.peopledir));
 	sig_store();
+	PLACE_PAD(174);
 	return 1;
 }
 
@@ -1901,4 +1920,16 @@ void dlg_keys_box(void)
 	d_button(40, n + 4, 10, "OK", EXIT | DEFAULT);
 	d_end();
 	d_do_named("Keys", 0);
+}
+
+/* "Attachments when I save them" ticked with a POP3 account set up: it says so once (decided 25 Dec 2026;
+   POP3 cannot fetch a part of a message, so that account loads messages whole). Last in the file */
+static void noatt_note(void)
+{
+	short a;
+	for (a = 0; a < naccts; a++)
+		if (accts[a]->pop) {
+			alert(1, "[1][Attachments when saved:|only IMAP can do this. A POP3|account loads messages whole.][ OK ]");
+			break;
+		}
 }

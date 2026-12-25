@@ -29,6 +29,15 @@ static char inf_path[220], mail_dir[220];
 
 static int tz_given;		/* EMAIL.INF had the old TZ= minutes */
 
+/* decided 25 Dec 2026: what NOATT= adds to this file's code moves what follows it, so a pad (a
+   branch over N bytes) after each place puts the rest back at 2.49's places mod 256 (the speed rig's
+   start, guidelines 1.2); refit with the sizes below when the code before them changes */
+#ifdef __mc68000__
+#define PLACE_PAD(n) __asm__ volatile("bra.w 9f\n\t.skip " #n "\n9:")
+#else
+#define PLACE_PAD(n) ((void)0)
+#endif
+
 static void defaults(void)
 {
 	opt.tz = 0;
@@ -47,6 +56,7 @@ static void defaults(void)
 	opt.dsp = 1;
 	opt.colour = 1;
 	opt.sysfsel = 0;
+	opt.noatt = 0;
 	opt.bell = 1;
 	opt.peoplefile = 0;
 	opt.peopledir[0] = 0;
@@ -58,6 +68,7 @@ static void defaults(void)
 	opt.wrap = 72;
 	opt.font_id = 1;
 	opt.font_pt = 0;	/* the system font at the screen's size */
+	PLACE_PAD(246);
 }
 
 /* "a,b,c,d" -> up to n shorts */
@@ -566,6 +577,7 @@ static void set_opt(const char *k, const char *v)
 	}
 	else if (!strcmp(k, "colour") || !strcmp(k, "color")) opt.colour = n != 0;
 	else if (!strcmp(k, "sysfsel")) opt.sysfsel = n != 0;
+	else if (!strcmp(k, "noatt")) opt.noatt = n != 0;
 	else if (!strcmp(k, "bell")) opt.bell = n != 0;
 	else if (!strcmp(k, "resumeaccount")) str_copy(opt.resume_acct, v, sizeof(opt.resume_acct));
 	else if (!strcmp(k, "resumefolder")) str_copy(opt.resume_folder, v, sizeof(opt.resume_folder));
@@ -573,6 +585,7 @@ static void set_opt(const char *k, const char *v)
 	else if (!strcmp(k, "resumetop")) opt.resume_top = atol(v);
 	else if (!strcmp(k, "resumeline")) opt.resume_line = atol(v);
 	/* HEBFONT= (the font's Hebrew places, gone: decided 12 Nov 2026) is read and dropped */
+	PLACE_PAD(202);
 }
 
 /* EMAIL.INF being read: what store_begin loaded, the line store_step is
@@ -815,7 +828,7 @@ int store_save_settings(void)
 		"TIMEZONE", opt.tzname);
 	put_fmt(&b, "check for new mail every this many minutes; 0 = only when you ask",
 		"CHECK", "%d", opt.check);
-	put_fmt(&b, "messages loaded at a time in a folder, \"Load more\" gets the next ones (20-1000)",
+	put_fmt(&b, "messages per page: a folder shows this many at first and \"Load more\" adds this many (20-1000)",
 		"PAGE", "%d", opt.page);
 	put_fmt(&b, "a message larger than this many KB comes without its attachments, which stay on the server (50-9999)",
 		"BIGMSG", "%d", opt.bigkb);
@@ -845,6 +858,8 @@ int store_save_settings(void)
 		"COLOUR", "%d", opt.colour);
 	put_fmt(&b, "1 = Save attachment as... opens the system's file selector, 0 = the family's file dialog",
 		"SYSFSEL", "%d", opt.sysfsel);
+	put_fmt(&b, "1 = on an IMAP account every message comes without its attachments, whatever its size; they come when one is saved",
+		"NOATT", "%d", opt.noatt);
 	put_fmt(&b, "1 = a bell rings when new mail comes, in EMail and EMail check; 0 = silent",
 		"BELL", "%d", opt.bell);
 	put_fmt(&b, "1 = when EContact isn't loaded, names come from its contacts file (CONTACTS.TXT)",
@@ -914,6 +929,7 @@ int store_save_settings(void)
 	}
 	r = pf_save(inf_path, b.s, b.len);
 	sb_free(&b);
+	PLACE_PAD(222);
 	return r;
 }
 
