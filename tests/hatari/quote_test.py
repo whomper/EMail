@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-or-later
 # Copyright (C) 2026 AERA | Erez Yaary
-"""The reply editor's quoted lines in the family's grey pen (decided 16 Dec 2026):
+"""The reply editor's quoted lines in the family's gray pen (decided 16 Dec 2026):
 Ctrl+R on a message opens the reply with its text quoted ("> The notes are
-attached."); on a colour screen those lines are drawn in the theme's grey (P_DIM, a slate
-grey), not in dotted text, so the editor window holds mid-grey pixels and a
+attached."); on a color screen those lines are drawn in the theme's gray (P_DIM, a slate
+gray), not in dotted text, so the editor window holds mid-gray pixels and a
 reply to the same message on the other lines none.
 
     quote_test.py WORKDIR [MACHINE]     (needs Xvfb, xdotool, dovecot)
@@ -121,7 +121,7 @@ try:
     time.sleep(10)
     reply = r.shot("q2-reply")
     g0, g1 = greys(before), greys(reply)
-    check("the quoted line is in the grey pen, not dotted text", g1 > 300 and g1 > 4 * g0, "%d grey pixels in its row, %d before the reply" % (g1, g0))
+    check("the quoted line is in the gray pen, not dotted text", g1 > 300 and g1 > 4 * g0, "%d gray pixels in its row, %d before the reply" % (g1, g0))
     r.key(K["ESC"])
     time.sleep(2)
 finally:

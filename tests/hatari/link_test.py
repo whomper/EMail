@@ -8,7 +8,7 @@ newest message is plain text with web addresses written in it (one in
 a Hebrew sentence, drawn right to left), the next an HTML message with
 an <a href> on "the news", then one sent as plain text and HTML, shown
 from its HTML (the link on "Falcon page"). The links are drawn in the
-accent colour and underlined: the test finds a link by its
+accent color and underlined: the test finds a link by its
 underline in the reader, and clicks it.
 
 1. With build/fakeweb.acc as C:\\EWEB.ACC, a stand-in for a browser that
@@ -43,7 +43,7 @@ ALT = "https://www.atari-forum.com/viewtopic.php?t=12345&start=20"
 
 work, machine, more = rig.cli("Falcon")
 if machine.partition(":")[0] not in ("Falcon", "Falcon-4", "TT") or ":16" not in machine:
-    print("SKIPPED: the whole test on %s: the clicks are placed for a 640x480 screen in 16 colours" % machine)
+    print("SKIPPED: the whole test on %s: the clicks are placed for a 640x480 screen in 16 colors" % machine)
     print("%s: 0 passed, 1 skipped" % os.path.basename(__file__))
     sys.exit(0)
 os.makedirs(work, exist_ok=True)
@@ -129,7 +129,7 @@ def check(what, good, detail=""):
 
 def underline(shot):
     """A link's underline in the reader's text: the middle of the first
-    level run of one colour, neither black nor white, 24 to 400 pixels
+    level run of one color, neither black nor white, 24 to 400 pixels
     long (the rule across the pane is longer), and its row"""
     from PIL import Image
     im = Image.open(shot).convert("RGB")
@@ -162,7 +162,7 @@ try:
         time.sleep(10)
         shot = r.shot("l2-%s" % name)
         at = underline(shot)
-        check("the %s message's link is drawn underlined in colour" % name, at is not None, str(at))
+        check("the %s message's link is drawn underlined in color" % name, at is not None, str(at))
         if at:
             r.click(*at)
             time.sleep(4)

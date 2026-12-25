@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-or-later
 # Copyright (C) 2026 AERA | Erez Yaary
-"""Screenshots of EMail in colour, on an emulated Falcon (16 colours).
+"""Screenshots of EMail in color, on an emulated Falcon (16 colors).
 
 Like ui_test.py's select part, with a flagged message full of quoted text: the
 inbox (flag, unread rows, dates) and that message open (header labels,
 quotes by depth). Pictures in WORKDIR/shots.
 
-    colour_tour.py WORKDIR [MACHINE]     (needs Xvfb, xdotool, dovecot)
+    color_tour.py WORKDIR [MACHINE]     (needs Xvfb, xdotool, dovecot)
 """
 import email
 import email.header

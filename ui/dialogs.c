@@ -1349,7 +1349,7 @@ static void part_signature(short x, short y)
 static void part_look(short x, short y)
 {
 	rows_at(y);
-	d_tick(x, ROW(0), "Use colours", T_COLOUR);
+	d_tick(x, ROW(0), "Use colors", T_COLOUR);
 }
 
 /* EContact's contacts file, when EContact isn't loaded (the guidelines,

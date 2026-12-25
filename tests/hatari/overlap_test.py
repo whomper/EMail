@@ -7,7 +7,7 @@ XaAES through common's tests/xaaes/run.py (EUpdate's overlap_test, 13 Dec
 goes through its rectangle list, or it lands on a window lying over it).
 
 WINBOX.PRG (common's tests/xaaes/winbox.c, with its TOP mode) opens a window of one
-colour, pen 3's green, which EMail never uses at 16 colours. EMail starts
+color, pen 3's green, which EMail never uses at 16 colors. EMail starts
 offline with an IMAP account, the Outbox chosen and Ctrl+F: Find's row.
 
 1. moves: WINBOX over the list and the message pane, moved 60 pixels left
@@ -31,7 +31,7 @@ bar is the same code as Find's x.
     overlap_test.py WORK [--nvdi]     (EMAIL_PRG= another build to test)
 
 On a Falcon with EmuTOS 1.4's VDI (or the reference NVDI), 640x480 in 16
-colours. Needs make base in common/tests/xaaes, as xaaes_test.py.
+colors. Needs make base in common/tests/xaaes, as xaaes_test.py.
 """
 import os
 import shutil
@@ -72,7 +72,7 @@ def winbox_prg(out):
 def green_box(im):
     """WINBOX's work area in a screenshot (the bounding box of the rows and
     columns with more than 30 green pixels), and how many pixels in it are
-    another colour; None when it isn't there"""
+    another color; None when it isn't there"""
     w, h = im.size
     px = im.load()
     g = [[px[x, y] == GREEN for x in range(w)] for y in range(h)]
@@ -133,7 +133,7 @@ def main():
         if b is None:
             continue
         seen += 1
-        check(b[1] == 0, "moves %s: the window's work area %s wholly its own (%d pixels of another colour)"
+        check(b[1] == 0, "moves %s: the window's work area %s wholly its own (%d pixels of another color)"
               % (os.path.basename(s), b[0], b[1]))
         if s == shots[-1]:
             left = sum(1 for x in range(b[0][2] + 4, 600) for y in range(150, 320) if im.getpixel((x, y)) == GREEN)
@@ -156,7 +156,7 @@ def main():
               "press: the window over the x's right half (%s)" % (b[0] if b else None,))
         if b:
             check(b[1] == 0, "press: while held, the window's work area wholly its own (%d pixels of another "
-                  "colour: EMail's button drawn on it)" % b[1])
+                  "color: EMail's button drawn on it)" % b[1])
         im = Image.open(shots[-1]).convert("RGB")
         # Find's row still there: the x's left half, its frame black and inside white
         lft = [im.getpixel((x, 90)) for x in range(X_BOX[0] + 1, 580)]

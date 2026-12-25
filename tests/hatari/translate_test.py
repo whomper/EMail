@@ -116,7 +116,7 @@ def right_set(im):
     """the text lines of im (a crop) drawn against its right edge: runs of 6
     or more pixel rows whose ink reaches the last 32 pixels and starts past
     the first third (wrapped lines touch, so it goes by pixel rows); the
-    background is the crop's commonest colour"""
+    background is the crop's commonest color"""
     im = im.convert("RGB")
     w, h = im.size
     px = im.load()

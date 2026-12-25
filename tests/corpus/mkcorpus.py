@@ -27,7 +27,7 @@ CASES = [
     ("01-photos.eml", "Photos from the Falcon meetup", "heavy",
      "six JPEG photos attached (1.3 MB of base64): the attachment rows, a body read past them"),
     ("02-thread.eml", "Re: Re: Re: STinG and the Falcon's serial port", "heavy",
-     "a long thread, 25 replies each quoting the whole of the last (about 30 KB, 25 quote depths): quote depths and their colours"),
+     "a long thread, 25 replies each quoting the whole of the last (about 30 KB, 25 quote depths): quote depths and their colors"),
     ("03-newsletter.eml", "Atari Club News: December", "typical",
      "an HTML newsletter, multipart/alternative and related, three inline pictures by cid, links"),
     ("04-hebrew.eml", "פגישת המועדון", "typical",
@@ -173,7 +173,7 @@ def reply():
 
 
 def drawing(seed, w, h, mode="RGB"):
-    """a picture as a web page has one: flat colours, shapes, a few words"""
+    """a picture as a web page has one: flat colors, shapes, a few words"""
     from PIL import Image, ImageDraw
     rnd = random.Random(seed)
     im = Image.new("RGB", (w, h), tuple(rnd.randrange(160, 256) for _ in range(3)))

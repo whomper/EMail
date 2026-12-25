@@ -31,7 +31,7 @@ connection is. The guide (the Help key in EMail) describes how to use it all.
   while its window is behind.
 - **Links that open:** web addresses and an HTML message's links are underlined; a click opens one in
   EWeb (or CAB or HighWire), a `mailto:` one as a new message.
-- **Modern but Atari:** one window with draggable panes, right-click menus, colour on 16- and 256-colour
+- **Modern but Atari:** one window with draggable panes, right-click menus, color on 16- and 256-color
   screens, a Settings dialog with a sidebar, progress on the status line, the guide on the Help key.
 - **Any Atari:** TOS 1.04 to 4.x, EmuTOS, MagiC and MiNT, with STinG or MiNTnet, from a 68000 ST in
   medium resolution to a Falcon in 640×480. It runs in TT RAM when the machine has some.
@@ -126,7 +126,7 @@ took EFTP's downloads from 40 to 75 KB/s.
 - A crash in EMail is caught: an alert, `CRASH.LOG` with what happened, and the Atari keeps running
 - `EMAIL.INF` in capitals, each setting with a note above it
 
-![Settings in 256 colours: a sidebar of parts, here Connection with the time zone by name](settings.png)
+![Settings in 256 colors: a sidebar of parts, here Connection with the time zone by name](settings.png)
 
 ## How it reaches the servers
 

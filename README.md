@@ -9,16 +9,16 @@ STE, TT or Falcon, a FireBee or a CT60/CT63 Falcon, in a GEM program that feels 
 
 - **Today's mail on any Atari, even a 1 MB ST.** Gmail, iCloud, Yahoo and Fastmail work as they are: the AERA Gateway on your network does the encryption they insist on.
 - **Straight to your provider from a Falcon, TT, FireBee or CT60/CT63.** EMail does TLS 1.2 itself, with a 68060 build for the CT60 and CT63, and on a Falcon the DSP56001 checks the servers' certificates: about 2.5 s to connect on a stock 16 MHz Falcon.
-- **A mail program as you know it today.** Folders, list and message in one window, right-click menus, colour, find as you type, and every attachment saved at once with a progress bar.
+- **A mail program as you know it today.** Folders, list and message in one window, right-click menus, color, find as you type, and every attachment saved at once with a progress bar.
 - **Your mail goes with you offline.** Your folders are kept on disk: read, flag and move with no network, and the server catches up when you are back.
 - **New mail while EMail isn't running.** EMail check, a small desk accessory, looks in your Inbox and rings a soft bell when something comes.
 - **Translate a message on your own network.** Options > Translate shows it in your language, translated by the Gateway in your home, not by a service on the internet.
 - **Works with the other AERA programs.** People by name from EContact, invitations straight into ECal, PDFs in EPDF, links in EWeb and back to the same message.
 - **Hebrew, right to left.** Hebrew mail shown as it should be, typed on the Israeli keyboard on F10, in vector fonts through NVDI.
 
-![EMail on a Falcon in 256 colours: folders, the inbox and a message in the preview pane with its four photos as attachments](docs/pane.png)
+![EMail on a Falcon in 256 colors: folders, the inbox and a message in the preview pane with its four photos as attachments](docs/pane.png)
 
-More: [a message in a window of its own](docs/window.png) and [the main window with a quoted reply in colour](docs/main.png).
+More: [a message in a window of its own](docs/window.png) and [the main window with a quoted reply in color](docs/main.png).
 
 ## Getting started
 
@@ -83,7 +83,7 @@ EMail is tested on a real Falcon and in daily use there, and on the family's emu
 TT, FireBee and 68060 in emulation. `make test` runs the unit and fuzz tests and the gateway's; the rest is in
 [docs/DEVELOPING.md](docs/DEVELOPING.md#tests).
 
-## Licence
+## License
 
 GPL 2 or later: see [COPYING](COPYING). Copyright (C) 2026 AERA | Erez Yaary. It includes
 [BearSSL](common/third_party/bearssl) (MIT) and Mozilla's root certificates (MPL 2.0).

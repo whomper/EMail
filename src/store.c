@@ -575,7 +575,7 @@ static void set_opt(const char *k, const char *v)
 		if (v[0] && strlen(v) < sizeof(opt.translate_to))
 			str_copy(opt.translate_to, v, sizeof(opt.translate_to));
 	}
-	else if (!strcmp(k, "colour") || !strcmp(k, "color")) opt.colour = n != 0;
+	else if (!strcmp(k, "color") || !strcmp(k, "colour")) opt.colour = n != 0;	/* COLOUR=: read once, written as COLOR= (US spelling, decided 25 Dec 2026) */
 	else if (!strcmp(k, "sysfsel")) opt.sysfsel = n != 0;
 	else if (!strcmp(k, "noatt")) opt.noatt = n != 0;
 	else if (!strcmp(k, "bell")) opt.bell = n != 0;
@@ -854,8 +854,8 @@ int store_save_settings(void)
 		"FALCON", "%d", tls_available && falcon_usable ? opt.falcon : falcon_inf);
 	put_fmt(&b, "Direct connection: 1 = the DSP checks the servers' signatures, 0 = the 68030 does",
 		"DSP", "%d", opt.dsp);
-	put_fmt(&b, "1 = colours (selection, unread counts, flags, quotes, links) with 16 or more; with 4 links in blue",
-		"COLOUR", "%d", opt.colour);
+	put_fmt(&b, "1 = colors (selection, unread counts, flags, quotes, links) with 16 or more; with 4 links in blue",
+		"COLOR", "%d", opt.colour);
 	put_fmt(&b, "1 = Save attachment as... opens the system's file selector, 0 = the family's file dialog",
 		"SYSFSEL", "%d", opt.sysfsel);
 	put_fmt(&b, "1 = on an IMAP account every message comes without its attachments, whatever its size; they come when one is saved",

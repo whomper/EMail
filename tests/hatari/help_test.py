@@ -3,7 +3,7 @@
 # Copyright (C) 2026 AERA | Erez Yaary
 """The Help key (the AERA guidelines, 4.3): with a help viewer loaded,
 EMail's Help key asks it for EMAIL.HYP with VA_START, on a Falcon in 16
-colours and on a TT in black and white.
+colors and on a TT in black and white.
 
 EMail runs alone (guidelines 1.2): build/fakehelp.acc is C:\\EHYPVIEW.ACC,
 a stand-in that answers to EHYPVIEW and writes what VA_START named into
@@ -23,7 +23,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.normpath(os.path.join(HERE, "..", ".."))
 
 work, machine, more = rig.cli("Falcon")
-# MACHINE given: that one only; else a Falcon in 16 colours and a TT in black and white
+# MACHINE given: that one only; else a Falcon in 16 colors and a TT in black and white
 looks = [machine] if len(sys.argv) > 2 and sys.argv[2] == machine else ["Falcon:16", "TT:mono"]
 shutil.rmtree(work, ignore_errors=True)
 os.makedirs(work)

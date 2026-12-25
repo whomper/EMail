@@ -8,7 +8,7 @@ first, each starting in the same column, under the "Date" title.
 
 Each message's subject is "0123456789.:" and its sender "A", so every
 row carries the glyphs its date is made of: the rig learns them from the
-row's own subject (the row's colours, selected or not) and reads the date
+row's own subject (the row's colors, selected or not) and reads the date
 cells with them. EMail runs on the host's clock, in UTC (tz=0). Then,
 booted again with last year's message gone, the two dates left start
 three cells further right: without a year in the list the date column is
@@ -95,7 +95,7 @@ shutil.rmtree(os.path.join(work, "shots"), ignore_errors=True)
 
 def cells(img, y, x0, x1):
     """the 8-pixel cells of the text row at y (16 lines): each a mask of
-    the pixels that differ from the row's background, its commonest colour"""
+    the pixels that differ from the row's background, its commonest color"""
     px = img.load()
     hist = {}
     for x in range(x0, x1):
@@ -142,7 +142,7 @@ try:
     img = Image.open(r.shot("d1-list")).convert("RGB")
     W, H = img.size
     # the selected row: between y 50 and 160 the lines that are mostly one
-    # non-white colour make two bands, the pane's title and then the row
+    # non-white color make two bands, the pane's title and then the row
     px = img.load()
     bands, start = [], None
     for y in range(50, 161):

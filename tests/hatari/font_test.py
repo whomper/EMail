@@ -111,7 +111,7 @@ def changed(a, b, box=None):
 
 
 def ink_rows(shot, box):
-    """the rows in box that have pixels of another colour than its most
+    """the rows in box that have pixels of another color than its most
     common one, with each row's leftmost and rightmost such pixel"""
     from PIL import Image
     im = Image.open(shot).convert("RGB").crop(box)
@@ -174,7 +174,7 @@ def bar_gap(shot, x0, x1, y0, y1):
 
 def label_gaps(shot, x0, x1, y0, y1, labels):
     """the header lines under the bar: for each, the gap between its label
-    (the dim colour, bold) and its value (the text colour), in the label's
+    (the dim color, bold) and its value (the text color), in the label's
     own character widths"""
     from PIL import Image
     im = Image.open(shot).convert("RGB").crop((x0, y0, x1, y1))
@@ -196,7 +196,7 @@ def label_gaps(shot, x0, x1, y0, y1, labels):
             for x in range(w):
                 if p[x, y] != bg:
                     cols.setdefault(p[x, y], []).append(x)
-        first = min(cols.items(), key=lambda kv: min(kv[1]))      # the label's colour: leftmost
+        first = min(cols.items(), key=lambda kv: min(kv[1]))      # the label's color: leftmost
         lab = first[1]
         rest = [x for c, v in cols.items() if c != first[0] for x in v if x > min(lab)]
         if not rest:
@@ -330,7 +330,7 @@ try:
     mono = sum(1 for n, c in im.getcolors(1 << 16) if n > 0.01 * im.size[0] * im.size[1]) <= 2   # (Hatari's drive light aside)
     bar = None if mono else header_bar(heb, 220, W - 24)
     if mono:
-        skip("the header colour checks: a mono screen (labels and values share a colour)")
+        skip("the header color checks: a mono screen (labels and values share a color)")
     elif not bar:
         check("the reader's header bar found", False)
     else:

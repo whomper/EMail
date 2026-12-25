@@ -3,7 +3,7 @@
 # Copyright (C) 2026 AERA | Erez Yaary
 """Settings > Connection > Languages... (the family's dialog, common/ui/langs.c;
 decided 8 Nov 2026) and Translate into's pop-up, on an emulated Falcon in 16
-colours, against common's stand-in translategate (common/tests/langs/fakegate.py,
+colors, against common's stand-in translategate (common/tests/langs/fakegate.py,
 port 8480: it has Hebrew installed, 600 MB of room, and keeps what it was asked).
 EMail runs alone and offline; FAKESTNG.PRG carries its connection to the fake.
 
@@ -34,7 +34,7 @@ import fakegate  # noqa: E402
 
 work, machine, more = rig.cli("Falcon:16")
 if machine != "Falcon:16":
-    print("SKIPPED: the whole test on %s: the clicks are placed for the Falcon's 640x480 in 16 colours" % machine)
+    print("SKIPPED: the whole test on %s: the clicks are placed for the Falcon's 640x480 in 16 colors" % machine)
     print("%s: 0 passed, 1 skipped" % os.path.basename(__file__))
     sys.exit(0)
 os.makedirs(work, exist_ok=True)

@@ -5,7 +5,7 @@
 attachment shows it in a window of its own; View... in the attachment's
 menu too; Save to disk... in the viewer's; other attachments as before.
 Dovecot, FAKESTNG.PRG over the serial port, as save_test.py. One message
-with five attachments made here with Pillow, each of plain colours, so the
+with five attachments made here with Pillow, each of plain colors, so the
 screen can be read back:
 
   STAND.JPG    800 x 600, baseline: red on the left, blue on the right
@@ -38,13 +38,13 @@ screen can be read back:
    and a picture shows.
 6. The corpus's 06-pictures.eml (tests/corpus, docs/CORPUS.md: a 1200 x 900
    PNG, a PNG with a clear ground, an animated GIF, an 800 x 600 GIF of
-   256 colours, a progressive 1280 x 960 JPEG and a small one): each shown
+   256 colors, a progressive 1280 x 960 JPEG and a small one): each shown
    (VIEW shown, its size and where its JPEG was decoded) and closed, the
    seconds from the click to the picture made printed for the report.
 
 The clicks are placed for a 640x480 screen (Falcon, TT), the ST's 640x400
 mono one and its 640x200 (shown doubled); a 320-wide screen is skipped
-(EMail asks for one 640 wide). The colours are read on 16 colours and
+(EMail asks for one 640 wide). The colors are read on 16 colors and
 more. Falcon-4 by default (the reference
 configuration's machine; the memory case wants 4 MB).
 
@@ -76,7 +76,7 @@ if SW < 640:
     print("%s: 0 passed, 1 skipped" % os.path.basename(__file__))
     sys.exit(0)
 SY = 2 if SH == 200 else 1          # 640x200 is shown doubled: the clicks and shots in its lines x 2
-COLOURS = SCREEN not in ("mono", "med")     # dithered on 2 and 4 colours: the colours not read
+COLORS = SCREEN not in ("mono", "med")     # dithered on 2 and 4 colors: the colors not read
 os.makedirs(work, exist_ok=True)
 srv = os.path.join(work, "srv")
 hd = os.path.join(work, "hd")
@@ -204,8 +204,8 @@ def check(what, good, detail=""):
 
 
 def ccheck(what, good, detail=""):
-    """a colour read back: on 16 colours and more only"""
-    if COLOURS:
+    """a color read back: on 16 colors and more only"""
+    if COLORS:
         check(what, good, detail)
 
 
@@ -248,13 +248,13 @@ def near(c, want, tol=90):
 
 
 def magentaish(c):
-    """magenta, or the screen's nearest pen to it: NVDI's 16 colours on a TT
+    """magenta, or the screen's nearest pen to it: NVDI's 16 colors on a TT
     have no (255, 0, 255), and its nearest is (238, 51, 153)"""
     return near(c, MAGENTA) or (c[0] >= 170 and c[2] >= 120 and c[1] <= 100)
 
 
-def colour(shot, box, fx, fy):
-    """the commonest colour in a 9x9 square at (fx, fy) of the work area"""
+def color(shot, box, fx, fy):
+    """the commonest color in a 9x9 square at (fx, fy) of the work area"""
     im = Image.open(shot).convert("RGB")
     x, y, w, h = box
     cx, cy = x + int(w * fx), y + int(h * fy)
@@ -317,7 +317,7 @@ try:
         mark = len(console())
         r.click(*attach(0))
         got = wait_console("VIEW open", mark, 90)
-        wait_console("VIEW shown", mark, 240, 0.5)     # made: its colours read
+        wait_console("VIEW shown", mark, 240, 0.5)     # made: its colors read
         time.sleep(1)
         shot = r.shot("a1-stand")
         box = opened(mark)
@@ -326,7 +326,7 @@ try:
             x, y, w, h = box
             check("... 4:3, made smaller to fit the screen", w < 800 and abs(w * 3 - h * 4) <= 8 and
                   x >= 0 and y >= 0 and x + w <= SW and y + h <= SH, "%dx%d at %d,%d" % (w, h, x, y))
-            left, right = colour(shot, box, 0.25, 0.5), colour(shot, box, 0.75, 0.5)
+            left, right = color(shot, box, 0.25, 0.5), color(shot, box, 0.75, 0.5)
             ccheck("... red on its left", near(left, RED), str(left))
             ccheck("... blue on its right", near(right, BLUE), str(right))
         check("... VIEW.TMP while it is open", read("VIEW.TMP") == STAND)
@@ -349,7 +349,7 @@ try:
         r.shot("b1-menu")
         r.click(attach(1)[0] + 30, attach(1)[1] + 12)      # its first item: View...
         got = wait_console("VIEW open", mark, 90)
-        wait_console("VIEW shown", mark, 240, 0.5)     # made: its colours read
+        wait_console("VIEW shown", mark, 240, 0.5)     # made: its colors read
         time.sleep(1)
         shot = r.shot("b2-crowd")
         box = opened(mark)
@@ -361,7 +361,7 @@ try:
                 check("... made smaller, 3:2 kept", box[3] < 200 and abs(box[2] * 2 - box[3] * 3) <= 6,
                       "%dx%d" % box[2:])
             x, y, w, h = shown(box)
-            top, bottom = colour(shot, box, 0.5, 0.25), colour(shot, box, 0.5, 0.75)
+            top, bottom = color(shot, box, 0.5, 0.25), color(shot, box, 0.5, 0.75)
             ccheck("... green above", near(top, GREEN), str(top))
             ccheck("... yellow below", near(bottom, YELLOW), str(bottom))
             r.rclick(x + w // 2, y + h // 2)
@@ -385,19 +385,19 @@ try:
         mark = len(console())
         r.click(*attach(2))
         got = wait_console("VIEW open", mark, 90)
-        wait_console("VIEW shown", mark, 240, 0.5)     # made: its colours read
+        wait_console("VIEW shown", mark, 240, 0.5)     # made: its colors read
         time.sleep(1)
         shot = r.shot("c1-logo")
         box = opened(mark)
         check("a PNG opens", got and box is not None, str(box))
         if box:
-            left, right = colour(shot, box, 0.25, 0.5), colour(shot, box, 0.75, 0.5)
+            left, right = color(shot, box, 0.25, 0.5), color(shot, box, 0.75, 0.5)
             ccheck("... white where it is clear", near(left, WHITE, 40), str(left))
             ccheck("... magenta where it isn't", magentaish(right), str(right))
         mark = len(console())
         r.click(*attach(3))
         got = wait_console("VIEW open", mark, 90)
-        wait_console("VIEW shown", mark, 240, 0.5)     # made: its colours read
+        wait_console("VIEW shown", mark, 240, 0.5)     # made: its colors read
         time.sleep(1)
         shot = r.shot("c2-gif")
         box = opened(mark)
@@ -407,7 +407,7 @@ try:
               " ".join(loads))
         check("... and given back with each window", console().count("VIEW ovl freed") >= 3)
         if box:
-            c = colour(shot, box, 0.5, 0.5)
+            c = color(shot, box, 0.5, 0.5)
             ccheck("... cyan", near(c, CYAN), str(c))
             check("... one viewer window: the other closed first", console()[mark:].count("VIEW closed") == 1)
         mark = len(console())

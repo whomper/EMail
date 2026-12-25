@@ -179,7 +179,7 @@ log in until you give it a new one.
 - User: your Gmail address.
 - The page isn't offered when your account uses only security keys for
   2-Step Verification, has Advanced Protection, or belongs to a work,
-  school or other organisation (its administrator decides).
+  school or other organization (its administrator decides).
 - Changing your Google password deletes your app passwords: make a new one.
 - Google's help: https://support.google.com/accounts/answer/185833
 
@@ -299,7 +299,7 @@ EMail's main window has three panes, like a modern mail program:
 - **Folders** (left): each account with its folders and unread counts.
   Click a folder to open it. Click an account's name to check its mail.
 - **Messages** (top right): newest first. Unread messages have a dot
-  in the first place, and are blue where there are colours; `!` in the
+  in the first place, and are blue where there are colors; `!` in the
   second place is flagged, `@` in the third probably has attachments. In
   Sent and the Outbox it shows who you wrote to. Its header shows how
   many messages are loaded and how many there are. Double-click a
@@ -325,9 +325,9 @@ EMail's main window has three panes, like a modern mail program:
 hid, usually filler for the inbox's preview line, is left out): its links
   by their names, a quoted reply's lines with `>` before them, and a
   picture by its words (a picture that is a link, such as "Shop now",
-  can be clicked). Quoted lines are coloured by how deep they are quoted (light
-  grey in black and white). **Links** are underlined (and blue, in
-  colour): the addresses written in a message (`http://`, `https://`,
+  can be clicked). Quoted lines are colored by how deep they are quoted (light
+  gray in black and white). **Links** are underlined (and blue, in
+  color): the addresses written in a message (`http://`, `https://`,
   `www.`, `mailto:`) and an HTML message's links. Click one to open it:
   a web address in your browser (see From other programs), a `mailto:`
   link as a new message. Rest the mouse on a link to see where it goes.
@@ -441,7 +441,7 @@ job. Find on its own looks only at what is on disk: in a folder whose
 older messages were never loaded, the list's title says so (`12 of the
 500 on disk`).
 
-Working offline, Find works on disk and Search server is grey. A POP3
+Working offline, Find works on disk and Search server is gray. A POP3
 account has no server to search: its Inbox has Find alone.
 
 ## Writing
@@ -470,8 +470,8 @@ your text...
   The one the cursor is in shows as typed, to change it: click a name to
   change that one.
 - Tab jumps to the next header line and, from the last one, into the text.
-- In a reply the quoted lines (those that begin with `>`) are drawn in slate grey on a colour
-  screen, and in dotted text in black and white and with four colours.
+- In a reply the quoted lines (those that begin with `>`) are drawn in slate gray on a color
+  screen, and in dotted text in black and white and with four colors.
 - **Ctrl+B (Address book)** opens EContact's window to choose people or a
   group; they go on the To: line (or the Cc: or Bcc: line the cursor is
   on). A name begun on the line is what EContact searches for, and is
@@ -890,11 +890,11 @@ note instead of a new attempt. Marking messages read, unread or flagged
 works as usual and reaches the server at the next connection. Check mail
 (^K, or a click on the account's name) or the timed check connects again.
 
-**Colours**: on a screen with 16 colours or more EMail uses a few, for
+**Colors**: on a screen with 16 colors or more EMail uses a few, for
 meaning only, as modern mail programs do: the selection in blue, the
 focused pane's title bar dark, unread counts in blue, the flag mark in
-red, dates and header labels in grey, and quoted text in blue, green and
-brown by depth, links in blue. With 256 colours it sets its own soft
+red, dates and header labels in gray, and quoted text in blue, green and
+brown by depth, links in blue. With 256 colors it sets its own soft
 shades (and puts the palette back when it quits). With four (ST medium
 resolution) only links and unread counts are blue: EMail makes the red
 blue while it runs, and red again when it quits. Settings > Look
@@ -912,10 +912,10 @@ sidebar; the black bar names the page shown.
 - **Writing:** the column where your lines wrap.
 - **Signature:** four lines added to new messages, replies and forwards,
   from every account.
-- **Look:** **Use colours**, on screens with 16 colours or more: the
+- **Look:** **Use colors**, on screens with 16 colors or more: the
   selection, unread counts, flags, quoted text and links; with four
-  colours, links in blue. Dialogs have the AES's own 3D look wherever it
-  draws one (TOS 4, MagiC, XaAES and EmuTOS in colour).
+  colors, links in blue. Dialogs have the AES's own 3D look wherever it
+  draws one (TOS 4, MagiC, XaAES and EmuTOS in color).
 - **Contacts:** reading EContact's `CONTACTS.TXT` when EContact isn't
   loaded, and EContact's folder; with EContact loaded, EMail asks it
   (below).
@@ -939,8 +939,8 @@ or Undo stops a picture still being made. Right-click the picture for
 too. Esc, Undo, ^U or the closer close the window, and a click on
 another picture shows that one instead. Make the window smaller and bars
 let you move round the picture (the arrow keys and Clr Home too); make it
-larger and the picture stays in the middle. On a screen of 256 colours
-a picture keeps up to 64 colours of its own while its window is in front.
+larger and the picture stays in the middle. On a screen of 256 colors
+a picture keeps up to 64 colors of its own while its window is in front.
 
 The pictures are shown by `EMAILPIC.OVL`, which sits beside `EMAIL.PRG`
 and is loaded only while a picture is shown, so EMail needs no more
@@ -972,7 +972,7 @@ it is kept as SYSFSEL= in EMAIL.INF.
 Gateway (its Pi). When an account is set up through a Gateway (its **Server** in
 Options > Accounts is the Gateway's address) and the Gateway is 1.71 or later, the drive pop-up of **Save the
 attachment as** has **Library** as its last entry, below a line; it is
-greyed, "Library (connecting...)", until the Gateway answers. Choose it
+grayed, "Library (connecting...)", until the Gateway answers. Choose it
 and the dialog shows the Library's folders instead of a disk's: go into a
 folder as on a disk, and **Save as** proposes the attachment's own long
 name (a name the Library can't have, with `\ / : * ? " < > |` in it,
@@ -1064,13 +1064,13 @@ to the top (from a message's own window, say).
 
 EMail's icon is a letter coming out of an open blue envelope. The
 release has it for the desktop (in the zip, in `icons/`): `EMAIL.RSC`
-holds a black and white icon for TOS 1 and 2 and a colour one (256
-colours, 16 and black and white) for TOS 4 and EmuTOS, to copy into
+holds a black and white icon for TOS 1 and 2 and a color one (256
+colors, 16 and black and white) for TOS 4 and EmuTOS, to copy into
 `DESKICON.RSC` / `DESKCICN.RSC` with a resource editor, and `EMAIL.ICN` / `EMAILMK.ICN` are
 the image and mask for icon editors. Take `EMAIL.RSC` under TOS, EmuTOS,
 or NVDI with TOS's palette loaded (COLORVDI); under NVDI with its own
-palette take `EMAILNV.RSC`, the same icon with its 256-colour image in
-NVDI's colours. For EmuTOS,
+palette take `EMAILNV.RSC`, the same icon with its 256-color image in
+NVDI's colors. For EmuTOS,
 `tools/icon/add_to_emuicon.py`, in EMail's source on GitHub, adds it to
 `EMUICON.RSC`.
 

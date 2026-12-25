@@ -147,7 +147,7 @@ and Ctrl+F to leave); tooltips over a name, subject or folder cut short, none wh
 the panes draw while scrolling and choosing (as `scroll_test.py`, which stays for a run on its own, with
 `AERA_FONT`); two messages selected and moved; a folder renamed; more typed into each field than it shows,
 and all of it kept (the AERA guidelines, 5.4); and Esc while a message is being written. `drag_test.py`
-(messages dragged onto a folder) and `colour_tour.py` run the same way. `font_test.py` chooses the
+(messages dragged onto a folder) and `color_tour.py` run the same way. `font_test.py` chooses the
 first GDOS font in Options > Font, checks the windows redraw in it and that it is saved, then starts EMail
 again in it and reads a Hebrew message from disk; under NVDI it needs NVDI (`AERA_WITH_NVDI=1`,
 `common/tools/machines.py`), and without a GDOS it checks the restart in the system font. EMail's tests run EMail alone (the AERA guidelines, 1.2): no other AERA

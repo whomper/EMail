@@ -249,7 +249,7 @@ try:
         time.sleep(2)
         r.still()
         r.act("a letter typed at a line's end", speed.KEY, lambda: r.key("h"))
-        # the About box (Desk menu, its first row): opened, its 256-colour
+        # the About box (Desk menu, its first row): opened, its 256-color
         # icon made ahead at the first quiet turn (about_prepare); closed
         # with Return, what it covered drawn
         r.act("the About box opened", speed.DIALOG, lambda: r.menu(40, row + row // 2 + 3))

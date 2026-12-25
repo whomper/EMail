@@ -29,7 +29,7 @@ when it is there.
 | 13 | Clipboard words: `Copied to the clipboard.` everywhere (the link copy still says "The link is on the clipboard.") | D50, W17 | S | done, 2.15 |
 | 14 | Shift+Up/Down pages `rows - 1` | W5 | S | done, 2.15 (key_shift) |
 | 15 | Drag threshold 4 pixels as EFTP's (`ui/list.c`); click timing through `click.h` `press_track` and `press_double` | W21, W24 | S; H | drag 4 px done, 2.15; press_track and press_double: done, 2.16 |
-| 16 | 16-colour selection (0,0,667) from the family's `theme.c` | D42, W16 | S | done, 2.15: P_SEL (0,0,667); 2.16: on common's theme.c (theme_accent4 for the 4-colour blue) |
+| 16 | 16-color selection (0,0,667) from the family's `theme.c` | D42, W16 | S | done, 2.15: P_SEL (0,0,667); 2.16: on common's theme.c (theme_accent4 for the 4-color blue) |
 | 17 | INF keys `WINDOW=x,y,w,h`, `PANES=`, `FONT=name,points`: the old key read once, the new one wins | D43, D44, W18 | H | done, 2.16: WINDOW= and FONT=name,points (PANES= stays in WINDOW=) |
 | 18 | ⇧^S hides the folder pane. New work; its menu place is still open: ask the hub first | D45, W20 | H | done, 2.16: Folder > Folder pane, the first line (decided 10 Nov 2026) |
 | 19 | Keyboard reach in dialogs (D25, C6) H; EMail's own `form_loop` onto `dlg_do` (C11) H; the password-copy flag (C12); window arrows to the pane under the pointer (D37): all [hub]. `-DDLG_CLICK` (C16) S | D25, C6, C11, C12, C16, D37 | -DDLG_CLICK and D37 (arrowed.c) done, 2.15; the rest (C11, D25, C12) 2.17 |
@@ -56,6 +56,6 @@ and skips an identical one. Test: quit twice with nothing changed, the file unto
 once. EMAILCHK.ACC already writes only on change.
 
 For the next release (decided 16 Dec 2026, not started): the quoted lines in the editor (a reply's `>` lines,
-`ui/editor.c`, drawn with `TX_LIGHT`, the VDI's dotted light text) drawn in the family's grey pen instead, the one
+`ui/editor.c`, drawn with `TX_LIGHT`, the VDI's dotted light text) drawn in the family's gray pen instead, the one
 ClaudeST uses for such text. Ask the hub which pen that is (and whether common has it for every screen, the ST's
 mono one included) before the work starts.

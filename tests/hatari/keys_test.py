@@ -9,9 +9,9 @@ field;
   a ring round its tick; Space switches it off;
 - Shift+Tab four times: back through the fields to the list of pages,
   the ring round "Mail"; Down three times: the Look page;
-- Tab: "Use colours"; Space switches it off; Return: OK.
+- Tab: "Use colors"; Space switches it off; Return: OK.
 
-EMAIL.INF then says KEEPCACHE=0 and COLOUR=0 (both were 1). The ring
+EMAIL.INF then says KEEPCACHE=0 and COLOR=0 (both were 1). The ring
 shows in the screenshots k1 to k3.
 
     keys_test.py WORKDIR [MACHINE]
@@ -82,14 +82,14 @@ try:
     for _ in range(3):
         r.key(K["DOWN"])                 # Writing, Signature, Look
         time.sleep(1.2)
-    r.key(K["TAB"])                      # "Use colours"
+    r.key(K["TAB"])                      # "Use colors"
     time.sleep(0.6)
     r.shot("k3-look-tick")
     r.key(0x39)                          # Space: off
     time.sleep(0.8)
     r.key(K["RETURN"])                   # OK
     time.sleep(3)
-    print("keepcache:", inf_value("keepcache"), "colour:", inf_value("colour"))
+    print("keepcache:", inf_value("keepcache"), "color:", inf_value("color"))
     check("Tab, Tab, Tab, Space: Keep read messages on disk switched off", inf_value("keepcache") == "0")
     check("... the bell's tick passed, left on (BELL=%s)" % inf_value("bell"), inf_value("bell") in ("1", None))
     # Settings' pages each within the page's box (fixed 29 Nov 2026): the
@@ -105,7 +105,7 @@ try:
     hc = 16 if H >= 400 else 8
     # the dialog's title bar: ten rows dark from 120 pixels left of the
     # middle to 120 right (not a window's one-pixel line; the list's
-    # "Messages" bar, dark in colour, starts further right)
+    # "Messages" bar, dark in color, starts further right)
     def dark(y):
         return all(mail.getpixel((x, y)) < 128 for x in range(W // 2 - 120, W // 2 + 120, 4))
     top = next((y for y in range(20, H // 2) if all(dark(y + k) for k in range(10))), None)
@@ -117,7 +117,7 @@ try:
         ink = lambda im: sum(1 for p in band if im.getpixel(p) < 128)
         check("Mail's eighth row inside the page (ink %d), cleared on Look (ink %d)" % (ink(mail), ink(look)),
               ink(mail) > 20 and ink(look) == 0)
-    check("Shift+Tab to the list, Down to Look, Tab, Space: Use colours off", inf_value("colour") == "0")
+    check("Shift+Tab to the list, Down to Look, Tab, Space: Use colors off", inf_value("color") == "0")
     # the family's Settings rules (decided 2 Dec 2026): no page's object in
     # the row of air above Cancel and OK or outside the pages' box (the
     # dialog counts them, "SETTINGS crowded N"), and nothing of the fullest

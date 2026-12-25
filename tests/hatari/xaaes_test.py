@@ -2,13 +2,13 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 # Copyright (C) 2026 AERA | Erez Yaary
 """EMail under a multitasking AES: FreeMiNT with XaAES (common's rig,
-common/tests/xaaes/run.py: a Falcon with EmuTOS, 640x480, 16 colours).
+common/tests/xaaes/run.py: a Falcon with EmuTOS, 640x480, 16 colors).
 
 A multitasking AES shows what is behind a window until its program draws
 it, and EMail used to leave its pane bars and dividers to the AES's first
 WM_REDRAW, which waited behind the welcome box or the first check: the
 desktop showed through in strips (a tester under MiNT with MyAES, 25 Oct
-2026). Here the desktop is cyan, a colour EMail never uses, so any cyan
+2026). Here the desktop is cyan, a color EMail never uses, so any cyan
 inside EMail's window is a part it didn't draw.
 
 1. The first start: the welcome box over the whole window.

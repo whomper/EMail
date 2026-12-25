@@ -152,8 +152,8 @@ def check(what, good, detail=""):
 
 def underline(shot):
     """A link's underline in the reader's text, below the header's rule: the
-    middle of the first level run of one colour other than the background,
-    24 to 400 pixels long, and the row above it (any screen: in colour the
+    middle of the first level run of one color other than the background,
+    24 to 400 pixels long, and the row above it (any screen: in color the
     link's, in mono black)"""
     from PIL import Image
     im = Image.open(shot).convert("RGB")

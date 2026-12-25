@@ -184,7 +184,7 @@ try:
     time.sleep(12)
     before = r.shot("a1-read")
     mark = len(console())
-    # the start's check may still run (its commands grey in the menu meanwhile): once more
+    # the start's check may still run (its commands gray in the menu meanwhile): once more
     # every 10 s until the dialog opens, for up to 3 minutes
     for tries in range(18):
         save_all_menu("a1b-file-menu")

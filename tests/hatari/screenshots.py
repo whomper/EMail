@@ -3,13 +3,13 @@
 # Copyright (C) 2026 AERA | Erez Yaary
 """The showcase pictures (guidelines 1.5, decided 10 Dec 2026): on the
 reference configuration, Falcon-4:256 with TOS 4.04 and NVDI, 640 x 480 in
-256 colours, saved as palette PNGs. `make shots` runs it (AERA_WITH_NVDI=1).
+256 colors, saved as palette PNGs. `make shots` runs it (AERA_WITH_NVDI=1).
 
 An inbox of everyday English mail made for the pictures (names made up;
 the Hebrew test messages stay with the tests), the time zone
 Europe/London, a few folders. Saves to WORKDIR/shots:
   s1-read     the main window, the meetup reply open: quotes in their
-              colours, the list's unread and flagged rows;
+              colors, the list's unread and flagged rows;
   s4-pane     the photos from a show in the message pane: its links, the
               quoted reply, the attachments listed;
   s3-window   the same message in its own window, the whole screen;
@@ -182,7 +182,7 @@ try:
     r.shot("s2-settings")
     r.key(K["ESC"])                      # Cancel
     time.sleep(2)
-    # palette PNGs: 256 colours at most, as on the screen
+    # palette PNGs: 256 colors at most, as on the screen
     from PIL import Image
     for name in ("s1-read", "s4-pane", "s3-window", "s2-settings"):
         im = Image.open(os.path.join(shots, name + ".png")).convert("RGB")
